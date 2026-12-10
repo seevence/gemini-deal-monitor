@@ -90,4 +90,5 @@
   （非过滤错误；规则对 4 个典型标题全部命中）。查询与 bundle 语义已就绪，活动出现即捕获。
 - 2026-12-10：新增 Google Store 美区手机 Offers 页监控（Playwright），配置 `interest_terms`
   使页面仅在变化含 Gemini/AI Pro/AI Premium/Google One 时告警，避免手机折扣价格噪音；
-  页面 diff 支持按页配置关注词。72 测试全绿。待 Actions 验证 3/3 页面基线。
+  页面 diff 支持按页配置关注词。72 测试全绿。Actions 实跑验证 3/3 页面基线
+  （Offers 页 144 行，run 48542309942）。
