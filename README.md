@@ -9,7 +9,7 @@
 - **官方源**：Google 官方博客 RSS
 - **媒体/折扣站**：Slickdeals、HotUKDeals、Doctor of Credit、DansDeals
 - **页面监控**（Playwright 渲染后正文 diff）：`gemini.google/students`（学生优惠资格文案）、
-  `one.google.com/about/plans`（AI Pro 价格）
+  `one.google.com/about/plans`（AI Pro 价格）、Google Store 美区手机 Offers 页（仅 Gemini/AI Pro 相关变化告警）
 
 ## 工作原理
 

@@ -26,7 +26,12 @@ def page_hash(lines: list[str]) -> str:
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
-def change_signal(old_lines: list[str], new_lines: list[str], watch_terms: list[str]) -> tuple[bool, list[str]]:
+def change_signal(
+    old_lines: list[str],
+    new_lines: list[str],
+    watch_terms: list[str],
+    interest_terms: list[str] | None = None,
+) -> tuple[bool, list[str]]:
     diff_lines = list(
         difflib.unified_diff(old_lines, new_lines, fromfile="previous", tofile="current", lineterm="", n=0)
     )
@@ -36,7 +41,10 @@ def change_signal(old_lines: list[str], new_lines: list[str], watch_terms: list[
     if not changed:
         return False, []
     changed_text = " ".join(changed).lower()
-    price_hit = any(marker in changed_text for marker in PRICE_MARKERS)
-    keyword_hit = any(term_in_text(term, changed_text) for term in watch_terms)
-    should_notify = len(changed) >= STRUCTURAL_CHANGE_THRESHOLD or price_hit or keyword_hit
+    if interest_terms:
+        should_notify = any(term_in_text(term, changed_text) for term in interest_terms)
+    else:
+        price_hit = any(marker in changed_text for marker in PRICE_MARKERS)
+        keyword_hit = any(term_in_text(term, changed_text) for term in watch_terms)
+        should_notify = len(changed) >= STRUCTURAL_CHANGE_THRESHOLD or price_hit or keyword_hit
     return should_notify, diff_lines[:MAX_DIFF_LINES]

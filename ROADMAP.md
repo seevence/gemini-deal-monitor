@@ -27,8 +27,9 @@
 ## 关键决策（第一性原理）
 
 1. **RSS/新闻聚合优先于页面抓取**：结构化、无 JS 依赖、带稳定 id 易去重；Google News RSS 搜索可按地区覆盖多语种媒体，是整个方案里覆盖面最大、成本最低的一层。
-2. **页面 diff 只做两个高价值页面**：`gemini.google/students`（学生资格文案/国家列表）与
-   `one.google.com/about/plans`（AI Pro 价格）。其余页面 JS 重、A/B 多，收益低。
+2. **页面 diff 只做三个高价值页面**：`gemini.google/students`（学生资格文案/国家列表）、
+   `one.google.com/about/plans`（AI Pro 价格）与 Google Store 美区手机 Offers 页（仅当变化含
+   Gemini/AI Pro 关键词时告警，过滤手机折扣价格噪音）。其余页面 JS 重、A/B 多，收益低。
 3. **页面告警阈值**：变化行含价格符号（$ ₹ € £ ¥）或产品/优惠关键词，或结构性变化 ≥3 行才发信；否则静默更新基线，避免 A/B 噪声轰炸。
 4. **状态用 Actions cache 而非提交回仓库**：避免污染 git 历史、避免 workflow 推送权限问题；代价是 cache 若过期丢失会重新建基线（最多漏报一次变化，可接受）。
 5. **私有仓库 + 每天一次**：用户偏好每天一封；实测单次约 1.5 分钟，每天一次约 45 分钟/月，远低于
@@ -87,3 +88,6 @@
 - 2026-12-10：Pixel 覆盖验证（Actions dry-run run 48539876678）：16/16 源成功；两组 Pixel 查询
   各抓 58 条，但 30 天窗口内 relevant=0，说明当前没有 Pixel 购机赠 Gemini/AI Pro 的新闻
   （非过滤错误；规则对 4 个典型标题全部命中）。查询与 bundle 语义已就绪，活动出现即捕获。
+- 2026-12-10：新增 Google Store 美区手机 Offers 页监控（Playwright），配置 `interest_terms`
+  使页面仅在变化含 Gemini/AI Pro/AI Premium/Google One 时告警，避免手机折扣价格噪音；
+  页面 diff 支持按页配置关注词。72 测试全绿。待 Actions 验证 3/3 页面基线。

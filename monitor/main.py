@@ -167,7 +167,9 @@ def collect_page_changes(page_configs: list[dict], state: dict, rules: KeywordRu
             continue
         if previous.get("hash") == new_digest:
             continue
-        should_notify, diff_lines = change_signal(previous.get("lines", []), lines, rules.watch_terms)
+        should_notify, diff_lines = change_signal(
+            previous.get("lines", []), lines, rules.watch_terms, config.get("interest_terms")
+        )
         if should_notify:
             changes.append({"page_key": page_key, "name": config["name"], "url": config["url"], "diff": diff_lines})
             log.info("[page] %s changed and alerted", page_key)
