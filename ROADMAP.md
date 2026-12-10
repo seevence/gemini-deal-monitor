@@ -1,0 +1,57 @@
+# ROADMAP — gemini-deal-monitor
+
+## 目标
+
+监测 Google AI Pro（Gemini）相关优惠活动——官方降价/免费期、学生优惠资格、运营商合作（如 Jio 类）、美欧折扣站情报——发现新信息或官方页面文案变化时，通过邮件告知。
+
+## 边界
+
+- **做**：RSS/Atom 多源聚合（Google News 查询组 + 官方博客 + Reddit + 折扣站）、关键页面文本 diff
+  （学生页、Google One 价格页）、邮件通知、GitHub Actions 定时。
+- **不做**：自动抢购/注册、绕过地区限制的代理抓取、资格探测（SheerID 流程），不访问需要登录的页面。
+
+## 阶段与验收
+
+| 阶段 | 内容 | 验收标准 | 依赖 | 状态 |
+|---|---|---|---|---|
+| S0 | 项目骨架：ROADMAP / README / .gitignore / requirements / git init | 目录结构就绪，`git status` 干净 | - | 完成 |
+| S1 | config 三件套 + 关键词过滤 + 状态存储 + 页面 diff 判定 | `python -m unittest discover -s tests` 全绿（离线可跑） | S0 | 完成（39 测试全绿） |
+| S2 | RSS 抓取模块（多源、容错、摘要清洗） | 单测 + 本地实测各源 HTTP 状态与解析条数（需 VPN） | S1 | 完成（本地验证 3 源成功、1 源 403 容错） |
+| S3 | 页面监控模块（Playwright + 文本快照） | 本地实测 `gemini.google/students` 能抓到正文并生成基线 | S1 | 代码完成，实跑待 Actions |
+| S4 | 邮件通知 + main 编排 + dry-run | `python -m monitor.main --dry-run` 打印邮件；实发成功 | S2, S3 | 编排与 dry-run 完成，实发待 S7 |
+| S5 | CI + 定时 monitor workflow（Actions cache 持久化 state） | YAML 解析通过；PR 上 CI 绿 | S1-S4 | YAML 解析通过，PR CI 待 S7 |
+| S6 | 本地验收：全量单测 + 网络实测 + 独立 review | 单测全绿；至少 8 个源抓取成功；review 无阻断项 | S2-S5 | 进行中（review PASS；部分源待 Actions） |
+| S7 | 建私有仓库 → PR → CI 绿 → 合并 → 配 secrets → 实跑验证 | PR 合并；Actions run 成功；收到真实邮件 | S6 + 用户确认 | 待用户确认 |
+
+## 关键决策（第一性原理）
+
+1. **RSS/新闻聚合优先于页面抓取**：结构化、无 JS 依赖、带稳定 id 易去重；Google News RSS 搜索可按地区覆盖多语种媒体，是整个方案里覆盖面最大、成本最低的一层。
+2. **页面 diff 只做两个高价值页面**：`gemini.google/students`（学生资格文案/国家列表）与
+   `one.google.com/about/plans`（AI Pro 价格）。其余页面 JS 重、A/B 多，收益低。
+3. **页面告警阈值**：变化行含价格符号（$ ₹ € £ ¥）或产品/优惠关键词，或结构性变化 ≥3 行才发信；否则静默更新基线，避免 A/B 噪声轰炸。
+4. **状态用 Actions cache 而非提交回仓库**：避免污染 git 历史、避免 workflow 推送权限问题；代价是 cache 若过期丢失会重新建基线（最多漏报一次变化，可接受）。
+5. **私有仓库 + 每 4 小时**：私有仓库 Actions 额度 2000 分钟/月，实测单次约 3 分钟，12 次/天会逼近上限；4 小时粒度对持续数天~数周的活动足够。若日后改公开仓库，可提到每小时。
+6. **邮件而非 Telegram**：无外部 Bot 依赖，Actions 境外网络直连 SMTP 无障碍；用户侧零安装。
+7. **首次运行静默建基线**：feed 首次出现时仅把最近相关条目标记为 seen，并在启动摘要邮件中附 ≤5 条/源，避免首跑轰炸或漏报。
+
+## 风险与未覆盖
+
+- **源风控**：Reddit / Slickdeals / HotUKDeals 对数据中心 IP 可能 403/429。应对：每源独立容错；失败则用 Google News 的 `site:reddit.com` 查询兜底。
+- **区域化内容**：学生资格与价格按 IP 地区不同。本方案从境外（Actions）抓全球版本，但无法判定"你所在地区的具体资格"，需人工点链接确认。
+- **页面 A/B 与 Cookie 弹层**：可能造成无关 diff；阈值规则可减少误报，仍可能偶发。
+- **GitHub schedule 60 天无活动自动禁用**：需偶尔手动 dispatch 或推送一次保活。
+- **4 小时粒度**：对"限时数小时"的秒杀型活动可能滞后；Jio/学生类长期活动不受影响。
+- **邮件发送失败**：fail 的 run 不保存 state，下次重试同批条目（幂等，不会丢报）。
+
+## 进度记录
+
+（每阶段 review 通过后在此追加：状态、验收命令与输出、commit hash、偏差说明。历史结论保留不删除。）
+- 2026-12-10：S0-S5 代码完成；`py -m unittest discover -s tests` 39 测试全绿；独立 review
+  **PASS（0 阻断 / 16 minor）**。已修复高/中优先级 7 项：页面 `networkidle` 等待、SMTP 未配置改为
+  exit 3、链接 scheme 白名单、Playwright cache key 带 requirements hash、README 首跑描述、
+  编排层 10 个新测试、英文词边界匹配。未修项作为已知取舍：依赖精确 pin、lint/type 门禁、
+  state 损坏后重建基线会补发启动快照。
+- 2026-12-10：真实抓取验证——blog.google RSS 20 条解析正常；Slickdeals `"google ai pro"` /
+  `"gemini advanced"` 两查询均 200，10 条结果全部为真实优惠（Verizon/Coursera/学生 1 年/Chromebook Plus）；
+  HotUKDeals 返回 403（WAF），单源容错生效；关键词规则重构消除跑鞋/Pixel/CarPlay 误报。
+- 2026-12-10：Google News（多地区）、Reddit、Playwright 页面抓取在本机直连不可达（需 VPN），留待 Actions 实跑验证（S7）。

@@ -1,0 +1,16 @@
+{
+  "pages": [
+    {
+      "page_key": "gemini_students",
+      "name": "Gemini for Students",
+      "url": "https://gemini.google/students/",
+      "wait_ms": 4000
+    },
+    {
+      "page_key": "google_one_plans",
+      "name": "Google One Plans (AI Pro pricing)",
+      "url": "https://one.google.com/about/plans",
+      "wait_ms": 6000
+    }
+  ]
+}

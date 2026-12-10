@@ -1,0 +1,116 @@
+{
+  "feeds": [
+    {
+      "source_key": "google_blog_all",
+      "name": "Google Blog (All)",
+      "url": "https://blog.google/rss/",
+      "region": "global",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_us_ai_pro",
+      "name": "Google News US: Google AI Pro",
+      "url": "https://news.google.com/rss/search?q=%22Google+AI+Pro%22+(free+OR+offer+OR+promo+OR+student+OR+discount)&hl=en-US&gl=US&ceid=US:en",
+      "region": "us",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_us_gemini_advanced",
+      "name": "Google News US: Gemini Advanced",
+      "url": "https://news.google.com/rss/search?q=(%22Gemini+Advanced%22+OR+%22Google+One+AI+Premium%22)+(free+OR+offer+OR+promo+OR+student+OR+discount)&hl=en-US&gl=US&ceid=US:en",
+      "region": "us",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_in_ai_pro",
+      "name": "Google News IN: Google AI Pro",
+      "url": "https://news.google.com/rss/search?q=%22Google+AI+Pro%22+(free+OR+offer+OR+student+OR+Jio+OR+Airtel)&hl=en-IN&gl=IN&ceid=IN:en",
+      "region": "in",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_in_jio",
+      "name": "Google News IN: Gemini x Jio",
+      "url": "https://news.google.com/rss/search?q=Gemini+(Jio+OR+Airtel+OR+Reliance)&hl=en-IN&gl=IN&ceid=IN:en",
+      "region": "in",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_uk_ai_pro",
+      "name": "Google News UK: Google AI Pro",
+      "url": "https://news.google.com/rss/search?q=(%22Google+AI+Pro%22+OR+%22Gemini+Advanced%22)+(free+OR+offer+OR+student+OR+deal)&hl=en-GB&gl=GB&ceid=GB:en",
+      "region": "uk",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_de_ai_pro",
+      "name": "Google News DE: Google AI Pro",
+      "url": "https://news.google.com/rss/search?q=(%22Google+AI+Pro%22+OR+%22Gemini+Advanced%22)+(kostenlos+OR+Angebot+OR+Student+OR+gratis)&hl=de&gl=DE&ceid=DE:de",
+      "region": "de",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_fr_ai_pro",
+      "name": "Google News FR: Google AI Pro",
+      "url": "https://news.google.com/rss/search?q=(%22Google+AI+Pro%22+OR+%22Gemini+Advanced%22)+(gratuit+OR+offre+OR+%C3%A9tudiant)&hl=fr&gl=FR&ceid=FR:fr",
+      "region": "fr",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_cn_ai_pro",
+      "name": "Google News CN: Google AI Pro",
+      "url": "https://news.google.com/rss/search?q=(%22Google+AI+Pro%22+OR+%22Gemini+Advanced%22)+(%E5%85%8D%E8%B4%B9+OR+%E4%BC%98%E6%83%A0+OR+%E5%AD%A6%E7%94%9F)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+      "region": "cn",
+      "limit": 40
+    },
+    {
+      "source_key": "reddit_bard",
+      "name": "Reddit r/Bard",
+      "url": "https://www.reddit.com/r/Bard/.rss",
+      "region": "global",
+      "limit": 60
+    },
+    {
+      "source_key": "reddit_google_gemini_ai",
+      "name": "Reddit r/GoogleGeminiAI",
+      "url": "https://www.reddit.com/r/GoogleGeminiAI/.rss",
+      "region": "global",
+      "limit": 60
+    },
+    {
+      "source_key": "slickdeals_ai_pro",
+      "name": "Slickdeals: Google AI Pro",
+      "url": "https://slickdeals.net/newsearch.php?rss=1&q=%22google+ai+pro%22",
+      "region": "us",
+      "limit": 40
+    },
+    {
+      "source_key": "slickdeals_gemini_advanced",
+      "name": "Slickdeals: Gemini Advanced",
+      "url": "https://slickdeals.net/newsearch.php?rss=1&q=%22gemini+advanced%22",
+      "region": "us",
+      "limit": 40
+    },
+    {
+      "source_key": "hotukdeals_hot",
+      "name": "HotUKDeals (hot)",
+      "url": "https://www.hotukdeals.com/rss/hot",
+      "region": "uk",
+      "limit": 60
+    },
+    {
+      "source_key": "doctor_of_credit",
+      "name": "Doctor of Credit",
+      "url": "https://www.doctorofcredit.com/feed/",
+      "region": "us",
+      "limit": 40
+    },
+    {
+      "source_key": "dansdeals",
+      "name": "DansDeals",
+      "url": "https://www.dansdeals.com/feed/",
+      "region": "us",
+      "limit": 40
+    }
+  ]
+}
