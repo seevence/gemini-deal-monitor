@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .clustering import ClusterRules, cluster_items, load_cluster_rules
 from .diffing import change_signal, normalize_lines, page_hash
 from .feeds import entry_media, entry_published_ts, entry_text, fetch_feed, parse_entries
 from .filtering import KeywordRules, entry_id, is_relevant, load_keyword_rules
@@ -68,9 +69,11 @@ def dedupe_items(items: list[dict]) -> list[dict]:
     return result
 
 
-def select_email_items(items: list[dict]) -> list[dict]:
+def select_email_items(items: list[dict], rules: ClusterRules) -> list[dict]:
     ordered = sorted(items, key=lambda item: item.get("published_ts", 0.0), reverse=True)
-    return dedupe_items(ordered)[:MAX_EMAIL_ITEMS]
+    deduped = dedupe_items(ordered)
+    clustered = cluster_items(deduped, rules)
+    return clustered[:MAX_EMAIL_ITEMS]
 
 
 def collect_feed_items(
@@ -180,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     rules = load_keyword_rules(CONFIG_DIR / "keywords.json")
+    cluster_rules = load_cluster_rules(CONFIG_DIR / "clustering.json")
     sources_config = load_config("sources.json")
     sources = sources_config["feeds"]
     window_days = int(sources_config.get("window_days", 30))
@@ -188,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
 
     feed_items, feeds_ok = collect_feed_items(sources, state, rules, window_days)
     raw_count = len(feed_items)
-    feed_items = select_email_items(feed_items)
+    feed_items = select_email_items(feed_items, cluster_rules)
     if args.skip_pages:
         page_changes, pages_ok = [], 0
         log.info("[page] skipped by --skip-pages")

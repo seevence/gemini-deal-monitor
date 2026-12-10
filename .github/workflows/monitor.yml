@@ -2,7 +2,7 @@ name: Gemini Deal Monitor
 
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

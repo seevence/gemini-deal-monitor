@@ -23,6 +23,13 @@
       "limit": 60
     },
     {
+      "source_key": "gnews_us_pixel",
+      "name": "Google News US: Pixel x Gemini",
+      "url": "https://news.google.com/rss/search?q=(Pixel+OR+%22Google+Pixel%22)+(Gemini+OR+%22Google+AI+Pro%22)+(free+OR+offer+OR+bundle+OR+promo)&hl=en-US&gl=US&ceid=US:en",
+      "region": "us",
+      "limit": 60
+    },
+    {
       "source_key": "gnews_in_ai_pro",
       "name": "Google News IN: Google AI Pro",
       "url": "https://news.google.com/rss/search?q=%22Google+AI+Pro%22+(free+OR+offer+OR+student+OR+Jio+OR+Airtel)&hl=en-IN&gl=IN&ceid=IN:en",
@@ -33,6 +40,13 @@
       "source_key": "gnews_in_jio",
       "name": "Google News IN: Gemini x Jio",
       "url": "https://news.google.com/rss/search?q=Gemini+(Jio+OR+Airtel+OR+Reliance)&hl=en-IN&gl=IN&ceid=IN:en",
+      "region": "in",
+      "limit": 60
+    },
+    {
+      "source_key": "gnews_in_pixel",
+      "name": "Google News IN: Pixel x Gemini",
+      "url": "https://news.google.com/rss/search?q=(Pixel+OR+%22Google+Pixel%22)+(Gemini+OR+%22Google+AI+Pro%22)+(free+OR+offer+OR+bundle)&hl=en-IN&gl=IN&ceid=IN:en",
       "region": "in",
       "limit": 60
     },
@@ -65,18 +79,18 @@
       "limit": 40
     },
     {
-      "source_key": "reddit_bard",
-      "name": "Reddit r/Bard",
-      "url": "https://www.reddit.com/r/Bard/.rss",
+      "source_key": "9to5google",
+      "name": "9to5Google",
+      "url": "https://9to5google.com/feed/",
       "region": "global",
-      "limit": 60
+      "limit": 40
     },
     {
-      "source_key": "reddit_google_gemini_ai",
-      "name": "Reddit r/GoogleGeminiAI",
-      "url": "https://www.reddit.com/r/GoogleGeminiAI/.rss",
+      "source_key": "androidauthority",
+      "name": "Android Authority",
+      "url": "https://www.androidauthority.com/feed/",
       "region": "global",
-      "limit": 60
+      "limit": 40
     },
     {
       "source_key": "slickdeals_ai_pro",

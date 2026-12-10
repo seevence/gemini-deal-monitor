@@ -1,0 +1,64 @@
+{
+  "similarity_threshold": 0.5,
+  "entity_terms": [
+    "jio",
+    "airtel",
+    "verizon",
+    "t-mobile",
+    "tmobile",
+    "pixel",
+    "chromebook",
+    "coursera",
+    "samsung",
+    "walmart"
+  ],
+  "event_terms": {
+    "ended": [
+      "discontinue",
+      "discontinued",
+      "stop",
+      "stops",
+      "stopped",
+      "close",
+      "closes",
+      "closed",
+      "end",
+      "ends",
+      "ended",
+      "取消",
+      "停止",
+      "结束",
+      "下线"
+    ],
+    "launch": [
+      "launch",
+      "launches",
+      "launched",
+      "unveil",
+      "unveils",
+      "unveiled",
+      "announce",
+      "announced",
+      "announces",
+      "introduce",
+      "introduces",
+      "introduced",
+      "推出",
+      "上线",
+      "发布",
+      "上市"
+    ],
+    "student_offer": [
+      "student",
+      "students",
+      "学生"
+    ],
+    "price_change": [
+      "price",
+      "pricing",
+      "涨价",
+      "降价",
+      "调价"
+    ]
+  }
+}
