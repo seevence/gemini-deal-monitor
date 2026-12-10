@@ -76,7 +76,11 @@
   在 30 天内，过期帖被正确过滤。待 Actions 实跑验证新排版。- 2026-12-10：S8 增强（用户第二轮反馈）——新增「实体 + 事件」聚类（`config/clustering.json`），
   同一事件多家媒体改写标题合并为 1 条（实测 6 条 Jio 新闻 → 停发 1 条 + 新套餐 1 条）；
   移除持续 403 的 Reddit 2 源，新增 Pixel × Gemini 查询（美/印）与 9to5Google、Android Authority，
-  共 18 源；调度改为每天一次（UTC 01:17 = 北京 09:17）。58 测试全绿。- 2026-12-10：S8 第三轮修正（用户反馈）——改为「每日全量」推送现有活动并标注「新增/已持续 N 天」
+  共 18 源；调度改为每天一次（UTC 01:17 = 北京 09:17）。58 测试全绿。
+- 2026-12-10：S8 第三轮修正（用户反馈）——改为「每日全量」推送现有活动并标注「新增/已持续 N 天」
   与活动期（正则从文本提取，实测 `6 months` / `through finals 2026`）；新增评测/对比类排除词，
   过滤「值不值得买/对比 Ultra」类文章；Pixel 不再参与实体聚类（此前被过度合并导致看不到），
   恢复 Pixel 专项查询覆盖；移除 relevant=0 的 9to5Google、Android Authority。69 测试全绿。
+- 2026-12-10：Pixel 覆盖修正——两组 Pixel 查询收紧为优惠短语（`Gemini Advanced / Google AI Pro /
+  AI Premium` + `free/bundle/gift/comes with`），关键词增加 bundle/comes with/gift/赠送 语义；
+  样本 4/4 命中（含中文「购买 Pixel 10 赠送一年 Google AI Pro」）。待 Actions dry-run 验证。70 测试全绿。

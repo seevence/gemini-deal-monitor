@@ -80,6 +80,21 @@ class RelevanceTest(unittest.TestCase):
         ok, _ = is_relevant("Google AI Pro review: is it worth it?", rules)
         self.assertFalse(ok)
 
+    def test_pixel_bundle_offers_match(self):
+        rules = make_rules(
+            ["gemini advanced", "google ai pro", "ai pro"],
+            ["free", "bundle", "comes with", "赠送"],
+        )
+        samples = [
+            "Pixel 10 comes with a year of Gemini Advanced",
+            "Google Pixel 10a buyers get Google AI Pro free for 12 months",
+            "Pixel 10 bundle includes 12 months of AI Pro",
+            "购买 Pixel 10 赠送一年 Google AI Pro",
+        ]
+        for sample in samples:
+            ok, _ = is_relevant(sample, rules)
+            self.assertTrue(ok, sample)
+
     def test_keyword_rules_are_lowercased(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "keywords.json"
