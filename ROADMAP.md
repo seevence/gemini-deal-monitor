@@ -17,11 +17,11 @@
 | S0 | 项目骨架：ROADMAP / README / .gitignore / requirements / git init | 目录结构就绪，`git status` 干净 | - | 完成 |
 | S1 | config 三件套 + 关键词过滤 + 状态存储 + 页面 diff 判定 | `python -m unittest discover -s tests` 全绿（离线可跑） | S0 | 完成（39 测试全绿） |
 | S2 | RSS 抓取模块（多源、容错、摘要清洗） | 单测 + 本地实测各源 HTTP 状态与解析条数（需 VPN） | S1 | 完成（本地验证 3 源成功、1 源 403 容错） |
-| S3 | 页面监控模块（Playwright + 文本快照） | 本地实测 `gemini.google/students` 能抓到正文并生成基线 | S1 | 代码完成，实跑待 Actions |
+| S3 | 页面监控模块（Playwright + 文本快照） | 本地实测 `gemini.google/students` 能抓到正文并生成基线 | S1 | 完成（Actions 实跑 2/2 页面建基线） |
 | S4 | 邮件通知 + main 编排 + dry-run | `python -m monitor.main --dry-run` 打印邮件；实发成功 | S2, S3 | 编排与 dry-run 完成，实发待 S7 |
-| S5 | CI + 定时 monitor workflow（Actions cache 持久化 state） | YAML 解析通过；PR 上 CI 绿 | S1-S4 | YAML 解析通过，PR CI 待 S7 |
-| S6 | 本地验收：全量单测 + 网络实测 + 独立 review | 单测全绿；至少 8 个源抓取成功；review 无阻断项 | S2-S5 | 进行中（review PASS；部分源待 Actions） |
-| S7 | 建私有仓库 → PR → CI 绿 → 合并 → 配 secrets → 实跑验证 | PR 合并；Actions run 成功；收到真实邮件 | S6 + 用户确认 | 待用户确认 |
+| S5 | CI + 定时 monitor workflow（Actions cache 持久化 state） | YAML 解析通过；PR 上 CI 绿 | S1-S4 | 完成（PR #1 CI 绿，10s） |
+| S6 | 本地验收：全量单测 + 网络实测 + 独立 review | 单测全绿；至少 8 个源抓取成功；review 无阻断项 | S2-S5 | 完成（39 测试；Actions 14/16 源、2/2 页面） |
+| S7 | 建仓 → PR → CI → 合并 → 配 secrets → 实跑 | PR 合并；Actions run 成功；收到真实邮件 | S6 + 用户确认 | 进行中（PR 已合并；dry-run 成功；待实发） |
 
 ## 关键决策（第一性原理）
 
@@ -54,4 +54,12 @@
 - 2026-12-10：真实抓取验证——blog.google RSS 20 条解析正常；Slickdeals `"google ai pro"` /
   `"gemini advanced"` 两查询均 200，10 条结果全部为真实优惠（Verizon/Coursera/学生 1 年/Chromebook Plus）；
   HotUKDeals 返回 403（WAF），单源容错生效；关键词规则重构消除跑鞋/Pixel/CarPlay 误报。
-- 2026-12-10：Google News（多地区）、Reddit、Playwright 页面抓取在本机直连不可达（需 VPN），留待 Actions 实跑验证（S7）。
+- 2026-12-10：Google News（多地区）、Reddit、Playwright 页面抓取在本机直连不可达（需 VPN），
+  留待 Actions 实跑验证（S7）。
+- 2026-12-10：PR #1 合并（main `92b80da`，CI test 10s 通过）。Actions dry-run
+  run 48526951181 成功（1m28s）：feeds_ok=14/16（Reddit 两源被风控，其余全部成功）、
+  pages_ok=2/2（学生页 131 行 / 价格页 67 行基线）、启动快照 41 条；HotUKDeals 在
+  Actions IP 上抓取成功。快照内容抽查均为真实情报（Jio 停发、学生 1 年免费、Verizon 6 个月等）。
+- 2026-12-10：S7 进行中——待仓库 Secrets（QQ 邮箱 SMTP）配置后 `dry_run=false` 实跑并确认收信。
+- 已知偏差：Reddit 2 源在 Actions 403（保留容错，未删除）；
+  HotUKDeals 本地 403、Actions 正常。
