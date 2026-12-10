@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from monitor import main as main_module
+from monitor.clustering import ClusterRules
 from monitor.filtering import KeywordRules, entry_id
 
 RULES = KeywordRules(
@@ -12,6 +13,12 @@ RULES = KeywordRules(
     gemini_term="gemini",
     subscription_hints=["subscription", "plan"],
     offer_terms=["free", "student"],
+)
+
+CLUSTER = ClusterRules(
+    entity_terms=["jio"],
+    event_terms={"ended": ["stop", "close", "discontinue"], "launch": ["launch", "unveil", "announce"]},
+    similarity_threshold=0.5,
 )
 
 
@@ -90,7 +97,7 @@ class SelectEmailItemsTest(unittest.TestCase):
             },
             {"link": "https://x/1", "title": "Google AI Pro free for students", "published_ts": now},
         ]
-        selected = main_module.select_email_items(items)
+        selected = main_module.select_email_items(items, CLUSTER)
         self.assertEqual(len(selected), 2)
         self.assertEqual(selected[0]["title"], "Google AI Pro free for students")
         self.assertEqual(selected[1]["title"], "Jio stops free AI Pro - Beebom")
@@ -100,18 +107,18 @@ class SelectEmailItemsTest(unittest.TestCase):
             {"link": "https://x/1", "title": "Jio Stops Free Google AI Pro Sign-Ups", "published_ts": 2},
             {"link": "https://y/2", "title": "Jio Stops Free Google AI Pro Sign-Ups!", "published_ts": 1},
         ]
-        self.assertEqual(len(main_module.select_email_items(items)), 1)
+        self.assertEqual(len(main_module.select_email_items(items, CLUSTER)), 1)
 
     def test_capped_at_max(self):
         items = [{"link": f"https://x/{i}", "title": f"t{i}", "published_ts": i} for i in range(35)]
-        self.assertEqual(len(main_module.select_email_items(items)), 30)
+        self.assertEqual(len(main_module.select_email_items(items, CLUSTER)), 30)
 
     def test_items_without_ts_sort_last(self):
         items = [
             {"link": "https://x/1", "title": "no ts", "published_ts": 0},
             {"link": "https://x/2", "title": "with ts", "published_ts": 123.0},
         ]
-        self.assertEqual(main_module.select_email_items(items)[0]["title"], "with ts")
+        self.assertEqual(main_module.select_email_items(items, CLUSTER)[0]["title"], "with ts")
 
 
 class CollectPageChangesTest(unittest.TestCase):
