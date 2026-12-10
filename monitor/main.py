@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .diffing import change_signal, normalize_lines, page_hash
-from .feeds import entry_published, entry_text, fetch_feed, parse_entries
+from .feeds import entry_media, entry_published_ts, entry_text, fetch_feed, parse_entries
 from .filtering import KeywordRules, entry_id, is_relevant, load_keyword_rules
 from .notify import build_email, send_email, smtp_config_from_env
 from .pages import capture_pages
@@ -20,6 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 STATE_PATH = ROOT / "state" / "state.json"
 STARTUP_ITEMS_PER_SOURCE = 5
+MAX_EMAIL_ITEMS = 30
+EMAIL_TZ = timezone(timedelta(hours=8))
+TITLE_NOISE_RE = re.compile(r"[\W_]+", re.UNICODE)
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 log = logging.getLogger("monitor")
@@ -29,9 +34,51 @@ def load_config(name: str) -> dict:
     return json.loads((CONFIG_DIR / name).read_text(encoding="utf-8"))
 
 
-def collect_feed_items(sources: list[dict], state: dict, rules: KeywordRules) -> tuple[list[dict], int]:
+def normalize_link(link: str) -> str:
+    if not link:
+        return ""
+    parts = urlsplit(link)
+    return f"{parts.netloc.lower()}{parts.path}".rstrip("/")
+
+
+def normalize_title(title: str) -> str:
+    return TITLE_NOISE_RE.sub("", title.lower())
+
+
+def format_published(ts: float) -> str:
+    if not ts:
+        return ""
+    return datetime.fromtimestamp(ts, tz=EMAIL_TZ).strftime("%m-%d %H:%M")
+
+
+def dedupe_items(items: list[dict]) -> list[dict]:
+    seen_links: set[str] = set()
+    seen_titles: set[str] = set()
+    result: list[dict] = []
+    for item in items:
+        link_key = normalize_link(item.get("link", ""))
+        title_key = normalize_title(item.get("title", ""))
+        if (link_key and link_key in seen_links) or (title_key and title_key in seen_titles):
+            continue
+        if link_key:
+            seen_links.add(link_key)
+        if title_key:
+            seen_titles.add(title_key)
+        result.append(item)
+    return result
+
+
+def select_email_items(items: list[dict]) -> list[dict]:
+    ordered = sorted(items, key=lambda item: item.get("published_ts", 0.0), reverse=True)
+    return dedupe_items(ordered)[:MAX_EMAIL_ITEMS]
+
+
+def collect_feed_items(
+    sources: list[dict], state: dict, rules: KeywordRules, window_days: int
+) -> tuple[list[dict], int]:
     feed_items: list[dict] = []
     fetch_ok = 0
+    cutoff_ts = (datetime.now(timezone.utc) - timedelta(days=window_days)).timestamp()
     for source in sources:
         source_key = source["source_key"]
         try:
@@ -42,11 +89,16 @@ def collect_feed_items(sources: list[dict], state: dict, rules: KeywordRules) ->
         fetch_ok += 1
         previously_seen = seen_ids(state, source_key)
         first_encounter = source_key not in state["feeds"]
+        fallback_media = source["name"].split(":")[0].strip()
         new_ids: list[str] = []
         relevant_items: list[dict] = []
         for entry in entries:
             item_id = entry_id(entry)
             if item_id in previously_seen:
+                continue
+            published_ts = entry_published_ts(entry)
+            if published_ts and published_ts < cutoff_ts:
+                new_ids.append(item_id)
                 continue
             relevant, hits = is_relevant(entry_text(entry), rules)
             if not relevant:
@@ -56,15 +108,18 @@ def collect_feed_items(sources: list[dict], state: dict, rules: KeywordRules) ->
                 {
                     "source_key": source_key,
                     "source_name": source["name"],
+                    "media": entry_media(entry) or fallback_media,
                     "title": entry.get("title", "") or "(untitled)",
                     "link": entry.get("link", ""),
-                    "published": entry_published(entry),
+                    "published_ts": published_ts,
+                    "published_display": format_published(published_ts),
                     "hits": hits,
                     "startup": first_encounter,
                 }
             )
         mark_seen(state, source_key, new_ids)
         if first_encounter:
+            relevant_items.sort(key=lambda item: item["published_ts"], reverse=True)
             relevant_items = relevant_items[:STARTUP_ITEMS_PER_SOURCE]
         feed_items.extend(relevant_items)
         log.info(
@@ -125,25 +180,41 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     rules = load_keyword_rules(CONFIG_DIR / "keywords.json")
-    sources = load_config("sources.json")["feeds"]
+    sources_config = load_config("sources.json")
+    sources = sources_config["feeds"]
+    window_days = int(sources_config.get("window_days", 30))
     page_configs = load_config("pages.json")["pages"]
     state = load_state(STATE_PATH)
 
-    feed_items, feeds_ok = collect_feed_items(sources, state, rules)
+    feed_items, feeds_ok = collect_feed_items(sources, state, rules, window_days)
+    raw_count = len(feed_items)
+    feed_items = select_email_items(feed_items)
     if args.skip_pages:
         page_changes, pages_ok = [], 0
         log.info("[page] skipped by --skip-pages")
     else:
         page_changes, pages_ok = collect_page_changes(page_configs, state, rules)
 
+    pages_total = 0 if args.skip_pages else len(page_configs)
+    stats = {
+        "feeds_ok": feeds_ok,
+        "feeds_total": len(sources),
+        "pages_ok": pages_ok,
+        "pages_total": pages_total,
+        "window_days": window_days,
+        "raw_count": raw_count,
+
+    }
     log.info(
-        "[summary] feeds_ok=%d/%d pages_ok=%d/%d new_items=%d page_changes=%d",
+        "[summary] feeds_ok=%d/%d pages_ok=%d/%d raw_items=%d email_items=%d page_changes=%d window_days=%d",
         feeds_ok,
         len(sources),
         pages_ok,
-        0 if args.skip_pages else len(page_configs),
+        pages_total,
+        raw_count,
         len(feed_items),
         len(page_changes),
+        window_days,
     )
 
     if feeds_ok == 0 and (args.skip_pages or pages_ok == 0):
@@ -155,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
         log.info("no new relevant items; state saved")
         return 0
 
-    subject, html_body, text_body = build_email(feed_items, page_changes)
+    subject, html_body, text_body = build_email(feed_items, page_changes, stats)
     if args.dry_run:
         print(text_body)
         log.info("dry run: email not sent, state not saved")

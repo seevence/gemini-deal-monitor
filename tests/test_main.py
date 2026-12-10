@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -14,17 +15,20 @@ RULES = KeywordRules(
 )
 
 
-def make_entry(entry_id: str, title: str) -> dict:
-    return {"id": entry_id, "title": title, "link": f"https://e/{entry_id}", "summary": ""}
+def make_entry(entry_key: str, title: str, ts: float = 0.0) -> dict:
+    entry = {"id": entry_key, "title": title, "link": f"https://e/{entry_key}", "summary": ""}
+    if ts:
+        entry["published_parsed"] = datetime.fromtimestamp(ts, tz=timezone.utc).timetuple()
+    return entry
 
 
 class CollectFeedItemsTest(unittest.TestCase):
-    def _collect(self, entries: list[dict], state: dict, source_key: str = "s"):
+    def _collect(self, entries: list[dict], state: dict, source_key: str = "s", window_days: int = 30):
         sources = [{"source_key": source_key, "name": "Src", "url": "https://feed"}]
         with mock.patch.object(main_module, "fetch_feed", return_value=b"x"), mock.patch.object(
             main_module, "parse_entries", return_value=entries
         ):
-            return main_module.collect_feed_items(sources, state, RULES)
+            return main_module.collect_feed_items(sources, state, RULES, window_days)
 
     def test_startup_snapshot_limited_but_all_relevant_marked_seen(self):
         entries = [make_entry(f"id-{i}", "Google AI Pro free for students") for i in range(8)]
@@ -50,6 +54,64 @@ class CollectFeedItemsTest(unittest.TestCase):
         items, _ = self._collect(entries, state)
         self.assertEqual([item["title"] for item in items], ["Gemini Advanced free for students"])
         self.assertFalse(items[0]["startup"])
+
+    def test_old_entries_filtered_but_marked_seen(self):
+        old_ts = (datetime.now(timezone.utc) - timedelta(days=40)).timestamp()
+        entries = [make_entry("old", "Google AI Pro free for students", ts=old_ts)]
+        state = {"version": 1, "feeds": {}, "pages": {}}
+        items, _ = self._collect(entries, state)
+        self.assertEqual(items, [])
+        self.assertEqual(len(state["feeds"]["s"]["seen"]), 1)
+
+    def test_recent_entries_kept_with_metadata(self):
+        recent_ts = (datetime.now(timezone.utc) - timedelta(days=2)).timestamp()
+        entries = [make_entry("new", "Google AI Pro free for students", ts=recent_ts)]
+        state = {"version": 1, "feeds": {}, "pages": {}}
+        items, _ = self._collect(entries, state)
+        self.assertEqual(len(items), 1)
+        self.assertGreater(items[0]["published_ts"], 0)
+        self.assertNotEqual(items[0]["published_display"], "")
+        self.assertEqual(items[0]["media"], "Src")
+
+
+class SelectEmailItemsTest(unittest.TestCase):
+    def test_newest_first_and_link_deduped(self):
+        now = datetime.now(timezone.utc).timestamp()
+        items = [
+            {
+                "link": "https://news.google.com/rss/articles/ABC?oc=5",
+                "title": "Jio stops free AI Pro",
+                "published_ts": now - 100,
+            },
+            {
+                "link": "https://news.google.com/rss/articles/ABC?oc=5&hl=en-IN",
+                "title": "Jio stops free AI Pro - Beebom",
+                "published_ts": now - 50,
+            },
+            {"link": "https://x/1", "title": "Google AI Pro free for students", "published_ts": now},
+        ]
+        selected = main_module.select_email_items(items)
+        self.assertEqual(len(selected), 2)
+        self.assertEqual(selected[0]["title"], "Google AI Pro free for students")
+        self.assertEqual(selected[1]["title"], "Jio stops free AI Pro - Beebom")
+
+    def test_title_dedupes_different_links(self):
+        items = [
+            {"link": "https://x/1", "title": "Jio Stops Free Google AI Pro Sign-Ups", "published_ts": 2},
+            {"link": "https://y/2", "title": "Jio Stops Free Google AI Pro Sign-Ups!", "published_ts": 1},
+        ]
+        self.assertEqual(len(main_module.select_email_items(items)), 1)
+
+    def test_capped_at_max(self):
+        items = [{"link": f"https://x/{i}", "title": f"t{i}", "published_ts": i} for i in range(35)]
+        self.assertEqual(len(main_module.select_email_items(items)), 30)
+
+    def test_items_without_ts_sort_last(self):
+        items = [
+            {"link": "https://x/1", "title": "no ts", "published_ts": 0},
+            {"link": "https://x/2", "title": "with ts", "published_ts": 123.0},
+        ]
+        self.assertEqual(main_module.select_email_items(items)[0]["title"], "with ts")
 
 
 class CollectPageChangesTest(unittest.TestCase):
@@ -98,9 +160,11 @@ class MainExitCodeTest(unittest.TestCase):
         item = {
             "source_key": "s",
             "source_name": "Src",
+            "media": "Src",
             "title": "Gemini free",
             "link": "https://e",
-            "published": "",
+            "published_ts": 1.0,
+            "published_display": "12-10 18:00",
             "hits": ["gemini", "free"],
             "startup": True,
         }
@@ -113,9 +177,11 @@ class MainExitCodeTest(unittest.TestCase):
         item = {
             "source_key": "s",
             "source_name": "Src",
+            "media": "Src",
             "title": "Gemini free",
             "link": "https://e",
-            "published": "",
+            "published_ts": 1.0,
+            "published_display": "12-10 18:00",
             "hits": ["gemini", "free"],
             "startup": True,
         }

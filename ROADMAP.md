@@ -21,7 +21,8 @@
 | S4 | 邮件通知 + main 编排 + dry-run | `python -m monitor.main --dry-run` 打印邮件；实发成功 | S2, S3 | 编排与 dry-run 完成，实发待 S7 |
 | S5 | CI + 定时 monitor workflow（Actions cache 持久化 state） | YAML 解析通过；PR 上 CI 绿 | S1-S4 | 完成（PR #1 CI 绿，10s） |
 | S6 | 本地验收：全量单测 + 网络实测 + 独立 review | 单测全绿；至少 8 个源抓取成功；review 无阻断项 | S2-S5 | 完成（39 测试；Actions 14/16 源、2/2 页面） |
-| S7 | 建仓 → PR → CI → 合并 → 配 secrets → 实跑 | PR 合并；Actions run 成功；收到真实邮件 | S6 + 用户确认 | 进行中（PR 已合并；dry-run 成功；待实发） |
+| S7 | 建仓 → PR → CI → 合并 → 配 secrets → 实跑 | PR 合并；Actions run 成功；收到真实邮件 | S6 + 用户确认 | 完成（run 48531816284 发信成功，用户已收信） |
+| S8 | 邮件质量优化：30 天窗口、跨源去重、时间倒序、媒体名 | 单测全绿；Actions 实跑邮件可读 | S7 | 进行中（代码完成，待 Actions） |
 
 ## 关键决策（第一性原理）
 
@@ -62,4 +63,9 @@
   Actions IP 上抓取成功。快照内容抽查均为真实情报（Jio 停发、学生 1 年免费、Verizon 6 个月等）。
 - 2026-12-10：S7 进行中——待仓库 Secrets（QQ 邮箱 SMTP）配置后 `dry_run=false` 实跑并确认收信。
 - 已知偏差：Reddit 2 源在 Actions 403（保留容错，未删除）；
-  HotUKDeals 本地 403、Actions 正常。
+  HotUKDeals 本地 403、Actions 正常。- 2026-12-10：S7 实跑成功（run 48531816284，1m15s，14/16 源、2/2 页面、41 条），用户已收到邮件。
+  用户反馈：部分信息过期、来源重复混乱、排版混乱。
+- 2026-12-10：S8 修复——feed 条目按 `published` 过滤 30 天窗口（配置 `window_days`）；
+  跨源按链接/标题去重；按发布时间倒序；邮件平铺展示「时间 · 媒体 · 标题」，每封上限 30 条；
+  主题改为「近 30 天 N 条优惠情报」。51 测试全绿。本地冒烟：Slickdeals 25 条中仅 1 条
+  在 30 天内，过期帖被正确过滤。待 Actions 实跑验证新排版。
