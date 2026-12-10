@@ -11,6 +11,13 @@
       "name": "Google One Plans (AI Pro pricing)",
       "url": "https://one.google.com/about/plans",
       "wait_ms": 6000
+    },
+    {
+      "page_key": "google_store_us_phone_offers",
+      "name": "Google Store US: Phone Offers",
+      "url": "https://store.google.com/us/collection/offers?hl=en-US&filter=cat%3Aphone",
+      "wait_ms": 6000,
+      "interest_terms": ["gemini", "ai pro", "ai premium", "google one"]
     }
   ]
 }

@@ -44,6 +44,16 @@ class ChangeSignalTest(unittest.TestCase):
         should, _ = change_signal(["Gemini plan ideal"], ["Gemini plan idealer"], ["deal"])
         self.assertFalse(should)
 
+    def test_interest_terms_ignore_unrelated_price_changes(self):
+        should, _ = change_signal(["Pixel 11 phone $899"], ["Pixel 11 phone $799"], WATCH, ["gemini"])
+        self.assertFalse(should)
+
+    def test_interest_terms_alert_on_gemini_change(self):
+        old = ["Pixel 11 phone $899"]
+        new = ["Pixel 11 phone $899", "Get 1 year of Gemini Advanced free"]
+        should, _ = change_signal(old, new, WATCH, ["gemini"])
+        self.assertTrue(should)
+
 
 if __name__ == "__main__":
     unittest.main()
