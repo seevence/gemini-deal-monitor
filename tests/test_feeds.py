@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from monitor.feeds import entry_media, entry_published_ts, entry_text, parse_entries
+from monitor.feeds import entry_media, entry_published_ts, entry_text, extract_duration, parse_entries
 
 RSS = (
     b'<?xml version="1.0"?><rss version="2.0"><channel><title>t</title><item>'
@@ -55,6 +55,33 @@ class EntryMetadataTest(unittest.TestCase):
 
     def test_media_missing(self):
         self.assertEqual(entry_media({}), "")
+
+
+class ExtractDurationTest(unittest.TestCase):
+    def test_until_phrase(self):
+        self.assertIn("until Dec 31", extract_duration("Google AI Pro free until Dec 31, 2026 for students"))
+
+    def test_through_finals_year(self):
+        text = "Gemini Advanced is free for students through finals 2026"
+        self.assertEqual(extract_duration(text), "through finals 2026")
+
+    def test_for_months(self):
+        self.assertIn("for 6 months", extract_duration("Get Google AI Pro free for 6 months"))
+
+    def test_compound_months(self):
+        self.assertEqual(extract_duration("Jio bundles a 6-month Google AI Pro plan"), "6-month")
+
+    def test_plain_months(self):
+        self.assertEqual(extract_duration("6 months of free Google AI Pro through Verizon perks"), "6 months")
+
+    def test_through_non_date_is_ignored(self):
+        self.assertEqual(extract_duration("Free Google AI Pro through Verizon perks"), "")
+
+    def test_chinese(self):
+        self.assertIn("截至", extract_duration("学生免费活动截至 12 月 31 日"))
+
+    def test_missing_returns_empty(self):
+        self.assertEqual(extract_duration("Google AI Pro gets a new model"), "")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from monitor.filtering import KeywordRules, entry_id, is_relevant, load_keyword_rules
-from monitor.state import SEEN_LIMIT, mark_seen, seen_ids
+from monitor.state import SEEN_LIMIT, load_state, mark_seen, seen_first_seen, seen_ids
 
 
 def make_rules(
@@ -12,12 +12,14 @@ def make_rules(
     offer_terms: list[str],
     gemini_term: str = "gemini",
     subscription_hints: list[str] | None = None,
+    exclude_terms: list[str] | None = None,
 ) -> KeywordRules:
     return KeywordRules(
         product_terms=product_terms,
         gemini_term=gemini_term,
         subscription_hints=subscription_hints or [],
         offer_terms=offer_terms,
+        exclude_terms=exclude_terms or [],
     )
 
 
@@ -69,6 +71,15 @@ class RelevanceTest(unittest.TestCase):
         )
         self.assertFalse(ok)
 
+    def test_review_and_comparison_articles_are_excluded(self):
+        rules = make_rules(
+            ["ai pro"], ["free", "免费"], exclude_terms=["值不值得", "对比", "review", "worth it"]
+        )
+        ok, _ = is_relevant("Google AI pro 值不值得买，对比 Ultra 和免费版", rules)
+        self.assertFalse(ok)
+        ok, _ = is_relevant("Google AI Pro review: is it worth it?", rules)
+        self.assertFalse(ok)
+
     def test_keyword_rules_are_lowercased(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "keywords.json"
@@ -77,6 +88,7 @@ class RelevanceTest(unittest.TestCase):
                 "gemini_term": "GEMINI",
                 "subscription_hints": ["PLAN"],
                 "offer_terms": ["FREE"],
+                "exclude_terms": ["REVIEW"],
             }
             path.write_text(json.dumps(payload), encoding="utf-8")
             loaded = load_keyword_rules(path)
@@ -84,6 +96,7 @@ class RelevanceTest(unittest.TestCase):
             self.assertEqual(loaded.gemini_term, "gemini")
             self.assertEqual(loaded.subscription_hints, ["plan"])
             self.assertEqual(loaded.offer_terms, ["free"])
+            self.assertEqual(loaded.exclude_terms, ["review"])
 
     def test_openai_pro_offer_is_ignored_with_real_config(self):
         config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
@@ -118,15 +131,24 @@ class SeenStateTest(unittest.TestCase):
     def test_mark_seen_dedupes_and_caps(self):
         state = {"feeds": {}, "pages": {}}
         ids = [f"id-{i}" for i in range(SEEN_LIMIT + 20)]
-        mark_seen(state, "src", ids)
+        mark_seen(state, "src", ids, 100.0)
         self.assertEqual(len(seen_ids(state, "src")), SEEN_LIMIT)
         self.assertNotIn("id-0", seen_ids(state, "src"))
 
-    def test_mark_seen_keeps_recent(self):
+    def test_mark_seen_keeps_first_seen(self):
         state = {"feeds": {}, "pages": {}}
-        mark_seen(state, "src", ["a", "b"])
-        mark_seen(state, "src", ["b", "c"])
-        self.assertEqual(seen_ids(state, "src"), {"a", "b", "c"})
+        mark_seen(state, "src", ["a"], 100.0)
+        mark_seen(state, "src", ["a", "b"], 200.0)
+        self.assertEqual(seen_first_seen(state, "src"), {"a": 100.0, "b": 200.0})
+
+    def test_load_state_migrates_list_seen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            payload = {"version": 1, "feeds": {"s": {"seen": ["a", "b"], "last_run_at": None}}, "pages": {}}
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            state = load_state(path)
+            self.assertEqual(seen_first_seen(state, "s"), {"a": 0.0, "b": 0.0})
+            self.assertEqual(seen_ids(state, "s"), {"a", "b"})
 
 
 if __name__ == "__main__":

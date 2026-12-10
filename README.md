@@ -7,21 +7,22 @@
 - **Google News RSS 查询组**：`"Google AI Pro" / "Gemini Advanced" / "Google One AI Premium"` × 优惠词，
   按美/英/印/德/法/中分地区检索，含 Pixel × Gemini 专项查询
 - **官方源**：Google 官方博客 RSS
-- **媒体/折扣站**：9to5Google、Android Authority、Slickdeals、HotUKDeals、Doctor of Credit、DansDeals
+- **媒体/折扣站**：Slickdeals、HotUKDeals、Doctor of Credit、DansDeals
 - **页面监控**（Playwright 渲染后正文 diff）：`gemini.google/students`（学生优惠资格文案）、
   `one.google.com/about/plans`（AI Pro 价格）
 
 ## 工作原理
 
-1. 每次运行拉取全部 feed，按「产品词 + 优惠词」组合过滤，并按 `published` 只保留最近 30 天、
-   未见过（seen）的条目；
+1. 每次运行拉取全部 feed，按「产品词 + 优惠词」组合过滤（并排除评测/对比类文章），
+   按 `published` 只保留最近 30 天；
 2. 候选按发布时间倒序，先按链接/标题精确去重，再按「实体 + 事件类型」聚类
-   （多家媒体报道同一活动只保留 1 条，例如 6 条 Jio 新闻合并为 2 条），每封最多 30 条；
-3. Playwright 抓取页面正文，规范化后与上次快照 diff；变化行含价格/优惠关键词或 ≥3 行结构性变化才告警，
+   （多家媒体报道同一活动只保留 1 条，例如 6 条 Jio 新闻合并为 2 条），每封最多 40 条；
+3. 每日邮件是「当前有效活动全量摘要」，每条标注发布时间、媒体、活动期（文本可提取时）、
+   新增或已持续天数；
+4. Playwright 抓取页面正文，规范化后与上次快照 diff；变化行含价格/优惠关键词或 ≥3 行结构性变化才告警，
    否则静默更新基线；
-4. 邮件发送成功后才保存 state（失败则下次重试，幂等不丢报）；
-5. state 由 Actions cache 在运行间持久化（`state/state.json`，不入库）；首次运行 feed 每源附 ≤5 条
-   启动快照，页面只建基线不发信。
+5. 邮件发送成功后才保存 state（失败则下次重试，幂等不丢报）；state 由 Actions cache 在运行间持久化
+   （`state/state.json`，不入库）。
 
 ## 本地运行
 
@@ -33,7 +34,7 @@ python -m monitor.main --skip-pages   # 跳过 Playwright 页面监控
 python -m unittest discover -s tests -v
 ```
 
-需要能访问 Google / Slickdeals / 9to5Google 等的网络（本机需开代理/VPN；Actions 联网无障碍）。
+需要能访问 Google / Slickdeals 等的网络（本机需开代理/VPN；Actions 联网无障碍）。
 
 ## GitHub 部署
 

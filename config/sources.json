@@ -79,20 +79,7 @@
       "limit": 40
     },
     {
-      "source_key": "9to5google",
-      "name": "9to5Google",
-      "url": "https://9to5google.com/feed/",
-      "region": "global",
-      "limit": 40
-    },
-    {
-      "source_key": "androidauthority",
-      "name": "Android Authority",
-      "url": "https://www.androidauthority.com/feed/",
-      "region": "global",
-      "limit": 40
-    },
-    {
+
       "source_key": "slickdeals_ai_pro",
       "name": "Slickdeals: Google AI Pro",
       "url": "https://slickdeals.net/newsearch.php?rss=1&q=%22google+ai+pro%22",

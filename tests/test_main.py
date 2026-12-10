@@ -37,38 +37,37 @@ class CollectFeedItemsTest(unittest.TestCase):
         ):
             return main_module.collect_feed_items(sources, state, RULES, window_days)
 
-    def test_startup_snapshot_limited_but_all_relevant_marked_seen(self):
+    def test_all_relevant_items_in_window_collected(self):
         entries = [make_entry(f"id-{i}", "Google AI Pro free for students") for i in range(8)]
         state = {"version": 1, "feeds": {}, "pages": {}}
         items, ok = self._collect(entries, state)
         self.assertEqual(ok, 1)
-        self.assertEqual(len(items), 5)
-        self.assertTrue(all(item["startup"] for item in items))
+        self.assertEqual(len(items), 8)
+        self.assertTrue(all(item["is_new"] for item in items))
         self.assertEqual(len(state["feeds"]["s"]["seen"]), 8)
 
-    def test_incremental_reports_only_new_relevant(self):
-        seen_entry = make_entry("a", "Google AI Pro free offer")
-        entries = [seen_entry, make_entry("b", "Gemini model update")]
-        seen_id = entry_id(seen_entry)
-        state = {"version": 1, "feeds": {"s": {"seen": [seen_id], "last_run_at": None}}, "pages": {}}
-        items, _ = self._collect(entries, state)
-        self.assertEqual(items, [])
-        self.assertEqual(state["feeds"]["s"]["seen"], [seen_id])
+    def test_existing_items_kept_but_not_new(self):
+        entry = make_entry("a", "Google AI Pro free offer")
+        state = {"version": 1, "feeds": {"s": {"seen": {entry_id(entry): 100.0}, "last_run_at": None}}, "pages": {}}
+        items, _ = self._collect([entry], state)
+        self.assertEqual(len(items), 1)
+        self.assertFalse(items[0]["is_new"])
+        self.assertEqual(items[0]["first_seen_ts"], 100.0)
 
-    def test_incremental_new_item_included(self):
+    def test_new_item_marked_new(self):
         entries = [make_entry("c", "Gemini Advanced free for students")]
-        state = {"version": 1, "feeds": {"s": {"seen": [], "last_run_at": None}}, "pages": {}}
+        state = {"version": 1, "feeds": {"s": {"seen": {}, "last_run_at": None}}, "pages": {}}
         items, _ = self._collect(entries, state)
         self.assertEqual([item["title"] for item in items], ["Gemini Advanced free for students"])
-        self.assertFalse(items[0]["startup"])
+        self.assertTrue(items[0]["is_new"])
 
-    def test_old_entries_filtered_but_marked_seen(self):
+    def test_old_entries_filtered(self):
         old_ts = (datetime.now(timezone.utc) - timedelta(days=40)).timestamp()
         entries = [make_entry("old", "Google AI Pro free for students", ts=old_ts)]
         state = {"version": 1, "feeds": {}, "pages": {}}
         items, _ = self._collect(entries, state)
         self.assertEqual(items, [])
-        self.assertEqual(len(state["feeds"]["s"]["seen"]), 1)
+        self.assertEqual(len(state["feeds"]["s"]["seen"]), 0)
 
     def test_recent_entries_kept_with_metadata(self):
         recent_ts = (datetime.now(timezone.utc) - timedelta(days=2)).timestamp()
@@ -77,8 +76,9 @@ class CollectFeedItemsTest(unittest.TestCase):
         items, _ = self._collect(entries, state)
         self.assertEqual(len(items), 1)
         self.assertGreater(items[0]["published_ts"], 0)
-        self.assertNotEqual(items[0]["published_display"], "")
+        self.assertTrue(items[0]["is_new"])
         self.assertEqual(items[0]["media"], "Src")
+        self.assertIn("duration", items[0])
 
 
 class SelectEmailItemsTest(unittest.TestCase):
@@ -110,8 +110,8 @@ class SelectEmailItemsTest(unittest.TestCase):
         self.assertEqual(len(main_module.select_email_items(items, CLUSTER)), 1)
 
     def test_capped_at_max(self):
-        items = [{"link": f"https://x/{i}", "title": f"t{i}", "published_ts": i} for i in range(35)]
-        self.assertEqual(len(main_module.select_email_items(items, CLUSTER)), 30)
+        items = [{"link": f"https://x/{i}", "title": f"t{i}", "published_ts": i} for i in range(45)]
+        self.assertEqual(len(main_module.select_email_items(items, CLUSTER)), 40)
 
     def test_items_without_ts_sort_last(self):
         items = [
@@ -172,8 +172,11 @@ class MainExitCodeTest(unittest.TestCase):
             "link": "https://e",
             "published_ts": 1.0,
             "published_display": "12-10 18:00",
+            "first_seen_ts": 1.0,
+            "is_new": True,
+            "age_days": 0.0,
+            "duration": "",
             "hits": ["gemini", "free"],
-            "startup": True,
         }
         with TemporaryDirectory() as tmp:
             code, state_path = self._run(["--dry-run"], [item], [], tmp)
@@ -189,8 +192,11 @@ class MainExitCodeTest(unittest.TestCase):
             "link": "https://e",
             "published_ts": 1.0,
             "published_display": "12-10 18:00",
+            "first_seen_ts": 1.0,
+            "is_new": True,
+            "age_days": 0.0,
+            "duration": "",
             "hits": ["gemini", "free"],
-            "startup": True,
         }
         with TemporaryDirectory() as tmp:
             code, state_path = self._run([], [item], [], tmp)
