@@ -25,7 +25,7 @@
     {
       "source_key": "gnews_us_pixel",
       "name": "Google News US: Pixel x Gemini",
-      "url": "https://news.google.com/rss/search?q=(Pixel+OR+%22Google+Pixel%22)+(Gemini+OR+%22Google+AI+Pro%22)+(free+OR+offer+OR+bundle+OR+promo)&hl=en-US&gl=US&ceid=US:en",
+      "url": "https://news.google.com/rss/search?q=(%22Pixel%22+OR+%22Google+Pixel%22)+(%22Gemini+Advanced%22+OR+%22Google+AI+Pro%22+OR+%22AI+Premium%22)+(free+OR+bundle+OR+gift+OR+%22comes+with%22+OR+promo)&hl=en-US&gl=US&ceid=US:en",
       "region": "us",
       "limit": 60
     },
@@ -46,7 +46,7 @@
     {
       "source_key": "gnews_in_pixel",
       "name": "Google News IN: Pixel x Gemini",
-      "url": "https://news.google.com/rss/search?q=(Pixel+OR+%22Google+Pixel%22)+(Gemini+OR+%22Google+AI+Pro%22)+(free+OR+offer+OR+bundle)&hl=en-IN&gl=IN&ceid=IN:en",
+      "url": "https://news.google.com/rss/search?q=(%22Pixel%22+OR+%22Google+Pixel%22)+(%22Gemini+Advanced%22+OR+%22Google+AI+Pro%22+OR+%22AI+Premium%22)+(free+OR+bundle+OR+gift+OR+%22comes+with%22)&hl=en-IN&gl=IN&ceid=IN:en",
       "region": "in",
       "limit": 60
     },

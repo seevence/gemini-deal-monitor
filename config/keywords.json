@@ -30,11 +30,16 @@
     "giveaway",
     "coupon",
     "price",
+    "bundle",
+    "bundled",
+    "comes with",
+    "gift",
     "免费",
     "学生",
     "优惠",
     "折扣",
-    "促销"
+    "促销",
+    "赠送"
   ],
   "exclude_terms": [
     "值不值得",
