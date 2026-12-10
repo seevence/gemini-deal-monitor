@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import feedparser
 import requests
@@ -50,5 +52,20 @@ def entry_text(entry) -> str:
     return f"{title} {plain}"[:SUMMARY_LIMIT]
 
 
-def entry_published(entry) -> str:
-    return entry.get("published", "") or entry.get("updated", "") or ""
+def entry_published_ts(entry) -> float:
+    parsed = entry.get("published_parsed") or entry.get("updated_parsed")
+    if parsed:
+        return datetime(*parsed[:6], tzinfo=timezone.utc).timestamp()
+    raw = entry.get("published") or entry.get("updated") or ""
+    if raw:
+        try:
+            published = parsedate_to_datetime(raw)
+        except (TypeError, ValueError):
+            return 0.0
+        return published.timestamp() if published else 0.0
+    return 0.0
+
+
+def entry_media(entry) -> str:
+    source = entry.get("source")
+    return getattr(source, "title", "") if source else ""

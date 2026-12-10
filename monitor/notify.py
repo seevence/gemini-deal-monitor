@@ -8,7 +8,7 @@ import os
 import smtplib
 import ssl
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 log = logging.getLogger(__name__)
@@ -66,45 +66,58 @@ def _safe_link(link: str) -> str:
     return ""
 
 
-def build_email(feed_items: list[dict], page_changes: list[dict]) -> tuple[str, str, str]:
-    parts = []
+def _overview(stats: dict, item_count: int, page_count: int) -> str:
+    window_days = stats.get("window_days", 30)
+    parts = [
+        f"抓取 {stats.get('feeds_ok', 0)}/{stats.get('feeds_total', 0)} 源",
+        f"近 {window_days} 天去重后 {item_count} 条",
+    ]
+    if stats.get("raw_count", 0) != item_count:
+        parts.append(f"原始 {stats['raw_count']} 条")
+    if page_count:
+        parts.append(f"页面变化 {page_count} 个")
+    return " · ".join(parts)
+
+
+def _item_meta(item: dict) -> str:
+    return " · ".join(part for part in (item.get("published_display", ""), item.get("media", "")) if part)
+
+
+def build_email(feed_items: list[dict], page_changes: list[dict], stats: dict) -> tuple[str, str, str]:
+    window_days = stats.get("window_days", 30)
+    stamp = datetime.now(timezone(timedelta(hours=8))).strftime("%m-%d %H:%M CST")
+    subjects = []
     if feed_items:
-        parts.append(f"{len(feed_items)} 条新优惠信息")
+        subjects.append(f"近 {window_days} 天 {len(feed_items)} 条优惠情报")
     if page_changes:
-        parts.append(f"{len(page_changes)} 个页面变化")
-    stamp = datetime.now(timezone.utc).strftime("%m-%d %H:%M UTC")
-    subject = "[Gemini Deals] " + "，".join(parts) + f" · {stamp}"
+        subjects.append(f"{len(page_changes)} 个页面变化")
+    subject = "[Gemini Deals] " + "，".join(subjects) + f" · {stamp}"
 
-    grouped: dict[str, list[dict]] = {}
+    overview = _overview(stats, len(feed_items), len(page_changes))
+
+    html_rows = []
     for item in feed_items:
-        grouped.setdefault(item["source_name"], []).append(item)
-    feed_sections = []
-    for source_name, items in grouped.items():
-        rows = []
-        for item in items:
-            tag = "（启动快照）" if item.get("startup") else ""
-            published = f" · {html.escape(item['published'])}" if item.get("published") else ""
-            hits = ", ".join(html.escape(hit) for hit in item.get("hits", [])[:6])
-            title = html.escape(item["title"])
-            link = _safe_link(item["link"])
-            title_html = f'<a href="{link}">{title}</a>' if link else title
-            rows.append(f"<li>{title_html}{published} {tag}<br><small>命中：{html.escape(hits)}</small></li>")
-        feed_sections.append(f"<h3>{html.escape(source_name)}</h3><ul>{''.join(rows)}</ul>")
+        title = html.escape(item["title"])
+        link = _safe_link(item["link"])
+        title_html = f'<a href="{link}">{title}</a>' if link else title
+        meta = html.escape(_item_meta(item))
+        html_rows.append(f"<li>{title_html}<br><small>{meta}</small></li>")
+    html_body = f"<h2>Gemini 优惠情报</h2><p>{html.escape(overview)}</p><ul>{''.join(html_rows)}</ul>"
 
-    page_sections = []
-    for change in page_changes:
-        diff_text = html.escape("\n".join(change["diff"]))
-        name = html.escape(change["name"])
-        page_link = _safe_link(change["url"])
-        name_html = f'<a href="{page_link}">{name}</a>' if page_link else name
-        page_sections.append(f"<h3>{name_html}</h3><pre>{diff_text}</pre>")
-    html_body = "<h2>Gemini 优惠监控</h2>" + "".join(feed_sections)
-    if page_sections:
+    if page_changes:
+        page_sections = []
+        for change in page_changes:
+            diff_text = html.escape("\n".join(change["diff"]))
+            name = html.escape(change["name"])
+            page_link = _safe_link(change["url"])
+            name_html = f'<a href="{page_link}">{name}</a>' if page_link else name
+            page_sections.append(f"<h3>{name_html}</h3><pre>{diff_text}</pre>")
         html_body += "<h2>页面变化</h2>" + "".join(page_sections)
 
-    text_lines = ["Gemini 优惠监控", ""]
+    text_lines = ["Gemini 优惠情报", overview, ""]
     for item in feed_items:
-        text_lines.append(f"- [{item['source_name']}] {item['title']}")
+        meta = _item_meta(item)
+        text_lines.append(f"- {meta} · {item['title']}" if meta else f"- {item['title']}")
         text_lines.append(f"  {item['link']}")
     for change in page_changes:
         text_lines.extend(["", f"## {change['name']} ({change['url']})"])
