@@ -22,7 +22,7 @@
 | S5 | CI + 定时 monitor workflow（Actions cache 持久化 state） | YAML 解析通过；PR 上 CI 绿 | S1-S4 | 完成（PR #1 CI 绿，10s） |
 | S6 | 本地验收：全量单测 + 网络实测 + 独立 review | 单测全绿；至少 8 个源抓取成功；review 无阻断项 | S2-S5 | 完成（39 测试；Actions 14/16 源、2/2 页面） |
 | S7 | 建仓 → PR → CI → 合并 → 配 secrets → 实跑 | PR 合并；Actions run 成功；收到真实邮件 | S6 + 用户确认 | 完成（run 48531816284 发信成功，用户已收信） |
-| S8 | 邮件质量：30 天窗口、去重聚类、每日全量、活动期标注、评测排除 | 单测全绿；Actions 实跑邮件可读 | S7 | 进行中（代码完成，待 Actions） |
+| S8 | 邮件质量：30 天窗口、去重聚类、每日全量、活动期标注、评测排除 | 单测全绿；Actions 实跑邮件可读 | S7 | 完成（70 测试；每日全量 4 条；Pixel 查询就绪待活动） |
 
 ## 关键决策（第一性原理）
 
@@ -84,3 +84,6 @@
 - 2026-12-10：Pixel 覆盖修正——两组 Pixel 查询收紧为优惠短语（`Gemini Advanced / Google AI Pro /
   AI Premium` + `free/bundle/gift/comes with`），关键词增加 bundle/comes with/gift/赠送 语义；
   样本 4/4 命中（含中文「购买 Pixel 10 赠送一年 Google AI Pro」）。待 Actions dry-run 验证。70 测试全绿。
+- 2026-12-10：Pixel 覆盖验证（Actions dry-run run 48539876678）：16/16 源成功；两组 Pixel 查询
+  各抓 58 条，但 30 天窗口内 relevant=0，说明当前没有 Pixel 购机赠 Gemini/AI Pro 的新闻
+  （非过滤错误；规则对 4 个典型标题全部命中）。查询与 bundle 语义已就绪，活动出现即捕获。
