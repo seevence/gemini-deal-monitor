@@ -35,5 +35,18 @@
     "优惠",
     "折扣",
     "促销"
+  ],
+  "exclude_terms": [
+    "值不值得",
+    "对比",
+    "评测",
+    "测评",
+    "review",
+    "comparison",
+    "worth it",
+    "should you buy",
+    "explained",
+    "怎么选",
+    "优缺点"
   ]
 }

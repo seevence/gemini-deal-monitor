@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -69,3 +70,27 @@ def entry_published_ts(entry) -> float:
 def entry_media(entry) -> str:
     source = entry.get("source")
     return getattr(source, "title", "") if source else ""
+
+DATE_PART = (
+    r"(?:[A-Za-z]+\s+\d{4}"
+    r"|[A-Z][a-z]{2,8}\.?\s+\d{1,2}(?:,?\s+\d{4})?"
+    r"|\d{1,2}\s+[A-Z][a-z]{2,8}\.?(?:\s+\d{4})?"
+    r"|\d{1,2}/\d{1,2}(?:/\d{2,4})?"
+    r"|\d{4}-\d{1,2}-\d{1,2}"
+    r"|end\s+of\s+[A-Za-z]+)"
+)
+DURATION_PATTERNS = (
+    re.compile(rf"(?:until|through|thru)\s+(?:the\s+)?{DATE_PART}", re.IGNORECASE),
+    re.compile(rf"(?:ends?|expires?)\s+(?:on\s+)?{DATE_PART}", re.IGNORECASE),
+    re.compile(r"for\s+\d+\s*(?:months?|years?|weeks?|days?)", re.IGNORECASE),
+    re.compile(r"\d+[-\s](?:month|year)s?", re.IGNORECASE),
+    re.compile(r"(?:截至|有效期至|活动至|持续到)[^，。；;\n]{1,20}"),
+)
+
+
+def extract_duration(text: str) -> str:
+    for pattern in DURATION_PATTERNS:
+        match = pattern.search(text)
+        if match:
+            return " ".join(match.group(0).split())[:60]
+    return ""

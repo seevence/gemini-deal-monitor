@@ -13,17 +13,23 @@ from urllib.parse import urlsplit
 
 from .clustering import ClusterRules, cluster_items, load_cluster_rules
 from .diffing import change_signal, normalize_lines, page_hash
-from .feeds import entry_media, entry_published_ts, entry_text, fetch_feed, parse_entries
+from .feeds import (
+    entry_media,
+    entry_published_ts,
+    entry_text,
+    extract_duration,
+    fetch_feed,
+    parse_entries,
+)
 from .filtering import KeywordRules, entry_id, is_relevant, load_keyword_rules
 from .notify import build_email, send_email, smtp_config_from_env
 from .pages import capture_pages
-from .state import load_state, mark_seen, save_state, seen_ids
+from .state import load_state, mark_seen, save_state, seen_first_seen
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
 STATE_PATH = ROOT / "state" / "state.json"
-STARTUP_ITEMS_PER_SOURCE = 5
-MAX_EMAIL_ITEMS = 30
+MAX_EMAIL_ITEMS = 40
 EMAIL_TZ = timezone(timedelta(hours=8))
 TITLE_NOISE_RE = re.compile(r"[\W_]+", re.UNICODE)
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -81,7 +87,8 @@ def collect_feed_items(
 ) -> tuple[list[dict], int]:
     feed_items: list[dict] = []
     fetch_ok = 0
-    cutoff_ts = (datetime.now(timezone.utc) - timedelta(days=window_days)).timestamp()
+    now_ts = datetime.now(timezone.utc).timestamp()
+    cutoff_ts = now_ts - window_days * 86400
     for source in sources:
         source_key = source["source_key"]
         try:
@@ -90,24 +97,23 @@ def collect_feed_items(
             log.warning("[feed] %s failed: %s", source_key, exc)
             continue
         fetch_ok += 1
-        previously_seen = seen_ids(state, source_key)
+        first_seen_map = seen_first_seen(state, source_key)
         first_encounter = source_key not in state["feeds"]
         fallback_media = source["name"].split(":")[0].strip()
-        new_ids: list[str] = []
-        relevant_items: list[dict] = []
+        reported_ids: list[str] = []
         for entry in entries:
             item_id = entry_id(entry)
-            if item_id in previously_seen:
-                continue
             published_ts = entry_published_ts(entry)
             if published_ts and published_ts < cutoff_ts:
-                new_ids.append(item_id)
                 continue
-            relevant, hits = is_relevant(entry_text(entry), rules)
+            text = entry_text(entry)
+            relevant, hits = is_relevant(text, rules)
             if not relevant:
                 continue
-            new_ids.append(item_id)
-            relevant_items.append(
+            is_new = item_id not in first_seen_map
+            first_seen_ts = now_ts if is_new else first_seen_map[item_id]
+            reported_ids.append(item_id)
+            feed_items.append(
                 {
                     "source_key": source_key,
                     "source_name": source["name"],
@@ -116,21 +122,20 @@ def collect_feed_items(
                     "link": entry.get("link", ""),
                     "published_ts": published_ts,
                     "published_display": format_published(published_ts),
+                    "first_seen_ts": first_seen_ts,
+                    "is_new": is_new,
+                    "age_days": max((now_ts - first_seen_ts) / 86400, 0.0) if first_seen_ts else 0.0,
+                    "duration": extract_duration(text),
                     "hits": hits,
-                    "startup": first_encounter,
                 }
             )
-        mark_seen(state, source_key, new_ids)
-        if first_encounter:
-            relevant_items.sort(key=lambda item: item["published_ts"], reverse=True)
-            relevant_items = relevant_items[:STARTUP_ITEMS_PER_SOURCE]
-        feed_items.extend(relevant_items)
+        mark_seen(state, source_key, reported_ids, now_ts)
         log.info(
             "[feed] %s: fetched=%d relevant=%d mode=%s",
             source_key,
             len(entries),
-            len(new_ids),
-            "startup" if first_encounter else "incremental",
+            len(reported_ids),
+            "startup" if first_encounter else "daily",
         )
     return feed_items, fetch_ok
 
@@ -193,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     feed_items, feeds_ok = collect_feed_items(sources, state, rules, window_days)
     raw_count = len(feed_items)
     feed_items = select_email_items(feed_items, cluster_rules)
+    new_count = sum(1 for item in feed_items if item.get("is_new"))
     if args.skip_pages:
         page_changes, pages_ok = [], 0
         log.info("[page] skipped by --skip-pages")
@@ -207,16 +213,18 @@ def main(argv: list[str] | None = None) -> int:
         "pages_total": pages_total,
         "window_days": window_days,
         "raw_count": raw_count,
-
+        "new_count": new_count,
     }
     log.info(
-        "[summary] feeds_ok=%d/%d pages_ok=%d/%d raw_items=%d email_items=%d page_changes=%d window_days=%d",
+        "[summary] feeds_ok=%d/%d pages_ok=%d/%d raw_items=%d email_items=%d new_items=%d "
+        "page_changes=%d window_days=%d",
         feeds_ok,
         len(sources),
         pages_ok,
         pages_total,
         raw_count,
         len(feed_items),
+        new_count,
         len(page_changes),
         window_days,
     )
@@ -227,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not feed_items and not page_changes:
         save_state(STATE_PATH, state)
-        log.info("no new relevant items; state saved")
+        log.info("no active items; state saved")
         return 0
 
     subject, html_body, text_body = build_email(feed_items, page_changes, stats)

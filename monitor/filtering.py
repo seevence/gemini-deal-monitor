@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 WORD_BOUNDARY_TEMPLATE = r"\b{}\b"
@@ -17,6 +17,7 @@ class KeywordRules:
     gemini_term: str
     subscription_hints: list[str]
     offer_terms: list[str]
+    exclude_terms: list[str] = field(default_factory=list)
 
     @property
     def watch_terms(self) -> list[str]:
@@ -31,6 +32,7 @@ def load_keyword_rules(path: Path) -> KeywordRules:
         gemini_term=data["gemini_term"].lower(),
         subscription_hints=[term.lower() for term in data["subscription_hints"]],
         offer_terms=[term.lower() for term in data["offer_terms"]],
+        exclude_terms=[term.lower() for term in data.get("exclude_terms", [])],
     )
 
 
@@ -42,6 +44,8 @@ def term_in_text(term: str, text: str) -> bool:
 
 def is_relevant(text: str, rules: KeywordRules) -> tuple[bool, list[str]]:
     lowered = text.lower()
+    if any(term_in_text(term, lowered) for term in rules.exclude_terms):
+        return False, []
     offer_hits = [term for term in rules.offer_terms if term_in_text(term, lowered)]
     strong_hits = [term for term in rules.product_terms if term_in_text(term, lowered)]
     hint_hits = [term for term in rules.subscription_hints if term_in_text(term, lowered)]

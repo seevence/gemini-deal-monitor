@@ -70,8 +70,11 @@ def _overview(stats: dict, item_count: int, page_count: int) -> str:
     window_days = stats.get("window_days", 30)
     parts = [
         f"抓取 {stats.get('feeds_ok', 0)}/{stats.get('feeds_total', 0)} 源",
-        f"近 {window_days} 天去重后 {item_count} 条",
+        f"近 {window_days} 天 {item_count} 个活动",
     ]
+    new_count = stats.get("new_count", 0)
+    if new_count:
+        parts.append(f"新增 {new_count}")
     if stats.get("raw_count", 0) != item_count:
         parts.append(f"原始 {stats['raw_count']} 条")
     if page_count:
@@ -80,15 +83,21 @@ def _overview(stats: dict, item_count: int, page_count: int) -> str:
 
 
 def _item_meta(item: dict) -> str:
-    return " · ".join(part for part in (item.get("published_display", ""), item.get("media", "")) if part)
+    parts = [item.get("published_display", ""), item.get("media", "")]
+    if item.get("duration"):
+        parts.append(f"活动期：{item['duration']}")
+    if item.get("is_new"):
+        parts.append("新增")
+    elif item.get("age_days") is not None:
+        parts.append(f"已持续 {int(item.get('age_days', 0)) + 1} 天")
+    return " · ".join(part for part in parts if part)
 
 
 def build_email(feed_items: list[dict], page_changes: list[dict], stats: dict) -> tuple[str, str, str]:
-    window_days = stats.get("window_days", 30)
     stamp = datetime.now(timezone(timedelta(hours=8))).strftime("%m-%d %H:%M CST")
     subjects = []
     if feed_items:
-        subjects.append(f"近 {window_days} 天 {len(feed_items)} 条优惠情报")
+        subjects.append(f"当前 {len(feed_items)} 个活动，新增 {stats.get('new_count', 0)} 个")
     if page_changes:
         subjects.append(f"{len(page_changes)} 个页面变化")
     subject = "[Gemini Deals] " + "，".join(subjects) + f" · {stamp}"
