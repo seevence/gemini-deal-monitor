@@ -127,6 +127,35 @@ class RelevanceTest(unittest.TestCase):
         ok, _ = is_relevant("Jio offers free Gemini subscription with new plans", rules)
         self.assertTrue(ok)
 
+    def test_real_config_matches_previously_missed_deals(self):
+        config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
+        rules = load_keyword_rules(config_path)
+        samples = [
+            "Google's AI Pro plan is a Black Friday steal at $100 a year - Android Police",
+            "Pixel 11 Pro & Pixel Watch 5 for $480 - Bonus 6mo of Google AI Pro",
+            "Google AI Pro zum Black Friday: Mit Jahresabo gibt es 50 Prozent Rabatt - WinFuture",
+            "Google AI Pro: Chromebook-Plus-Kunden erhalten bis zu 12 Monate gratis",
+            "Google AI Pro gratuit pour les étudiants",
+            "ASUS lanza la Zenbook 14 que trae tres meses gratis de Google AI Pro",
+            "「Google AI Pro」がブラックフライデーで最大50%オフ 未契約の人も割引の対象",
+            "一年 Google AI Pro 限時免費領取，學生專屬優惠",
+            "Google AI Pro kostenlose Testphase für neue Nutzer",
+            "Les offres Google AI Pro gratuites pour les étudiants",
+            "Descuentos en Google AI Pro para estudiantes",
+            "Students get 50% off Google AI Pro offers",
+        ]
+        for sample in samples:
+            ok, _ = is_relevant(sample, rules)
+            self.assertTrue(ok, sample)
+
+    def test_real_config_excludes_localized_worth_it_articles(self):
+        config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
+        rules = load_keyword_rules(config_path)
+        ok, _ = is_relevant(
+            "Google AI Pro, wann es sich gegenüber Ultra und Gratis-Gemini lohnt", rules
+        )
+        self.assertFalse(ok)
+
     def test_watch_terms_deduplicated(self):
         rules = make_rules(["gemini"], ["free"], gemini_term="gemini", subscription_hints=["gemini", "plan"])
         self.assertEqual(rules.watch_terms.count("gemini"), 1)
