@@ -5,7 +5,7 @@
 ## 监控范围
 
 - **Google News RSS 查询组**：`"Google AI Pro" / "Gemini Advanced" / "Google One AI Premium"` × 优惠词，
-  按美/英/印/德/法/中分地区检索，含 Pixel 购机赠 Gemini/AI Pro 专项查询
+  按美/英/印/德/法/中/西/日分地区检索，含 Pixel 购机赠 Gemini/AI Pro 专项查询
 - **官方源**：Google 官方博客 RSS
 - **媒体/折扣站**：Slickdeals、HotUKDeals、Doctor of Credit、DansDeals
 - **页面监控**（Playwright 渲染后正文 diff）：`gemini.google/students`（学生优惠资格文案）、
