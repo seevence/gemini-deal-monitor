@@ -139,6 +139,10 @@ class RelevanceTest(unittest.TestCase):
             "ASUS lanza la Zenbook 14 que trae tres meses gratis de Google AI Pro",
             "「Google AI Pro」がブラックフライデーで最大50%オフ 未契約の人も割引の対象",
             "一年 Google AI Pro 限時免費領取，學生專屬優惠",
+            "Google AI Pro kostenlose Testphase für neue Nutzer",
+            "Les offres Google AI Pro gratuites pour les étudiants",
+            "Descuentos en Google AI Pro para estudiantes",
+            "Students get 50% off Google AI Pro offers",
         ]
         for sample in samples:
             ok, _ = is_relevant(sample, rules)
