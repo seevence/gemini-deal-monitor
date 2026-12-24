@@ -21,7 +21,7 @@ from .feeds import (
     fetch_feed,
     parse_entries,
 )
-from .filtering import KeywordRules, entry_id, is_blocked_media, is_relevant, load_keyword_rules
+from .filtering import KeywordRules, entry_id, is_relevant, load_keyword_rules
 from .notify import build_email, send_email, smtp_config_from_env
 from .pages import capture_pages
 from .state import load_state, mark_seen, save_state, seen_first_seen
@@ -106,9 +106,6 @@ def collect_feed_items(
             published_ts = entry_published_ts(entry)
             if published_ts and published_ts < cutoff_ts:
                 continue
-            media = entry_media(entry) or fallback_media
-            if is_blocked_media(media, rules):
-                continue
             text = entry_text(entry)
             relevant, hits = is_relevant(text, rules)
             if not relevant:
@@ -120,7 +117,7 @@ def collect_feed_items(
                 {
                     "source_key": source_key,
                     "source_name": source["name"],
-                    "media": media,
+                    "media": entry_media(entry) or fallback_media,
                     "title": entry.get("title", "") or "(untitled)",
                     "link": entry.get("link", ""),
                     "published_ts": published_ts,

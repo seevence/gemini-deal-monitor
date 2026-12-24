@@ -102,3 +102,7 @@
   聚类新增跨语言别名（谷歌→google）、实体 `google`/`student`、事件 `revoked`/`half_price`/`black_friday`；
   过滤新增科普/指南/免费版类中英德法西日排除词，并增加 `blocked_media` 媒体黑名单
   （Fello AI/GamsGo/Digital Boom/Change.org/Pasquale Pillitteri）。80 测试全绿。
+- 2026-12-24：采集策略修正（用户反馈）—— 移除按信源的 `blocked_media` 黑名单（会误伤科普站里
+  “怎么开通/领取会员”这类有用教程），改为纯内容层过滤：保留 how-to/开通/领取/省钱类指南，
+  仅按内容排除纯科普、对比评测、价格总览、请愿与免费版讨论；聚类去重保持跨语言 + 实体事件方案。
+  80 测试全绿。
