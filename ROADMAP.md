@@ -116,3 +116,6 @@
 - 2026-12-24：稳定性排查与修复——Gemini workflow 保存 state 增加 `success()` 条件，避免失败运行覆盖缓存；
   reset-monitor 补齐 `reset_completed` 追踪类型兜底、state 仅在首次基线或有新事件时写入缓存
   （减少每 5 分钟缓存写入）；Gemini 新代码 Actions dry-run 验证 18/18 源、3/3 页面、6 条邮件正常。
+- 2026-12-24：触发链路改为 Cloudflare Worker Cron 每 15 分钟调用 `workflow_dispatch`（原生 schedule
+  排队延迟数小时不可用），workflow 自带 schedule 降为每小时兜底；修复 `dry_run` 默认 `true` 导致
+  云端触发全部空跑的缺陷（不发信、不存 state），改为默认 `false` 且 Worker 显式传参。

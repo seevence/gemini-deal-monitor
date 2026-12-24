@@ -28,11 +28,12 @@ X 的公开时间线接口在 Actions 共享 IP 上容易返回 429，AGY 的实
 
 ## 工作流程
 
-1. GitHub Actions 每 5 分钟运行一次，并发抓取全部信号源；
+1. 由 Cloudflare Worker（Cron `*/15 * * * *`）每 15 分钟调用 `workflow_dispatch` 触发，并发抓取全部信号源；
+   GitHub 原生 schedule 每小时兜底一次（免费 runner 的 schedule 排队延迟可达数十分钟到数小时）；
 2. 去重、分类后，只保留 state 中未见过的事件；
 3. 有「实际重置」或「官方预告」时发送邮件（一封信聚合多条），发送成功后才更新 state；
 4. state 由 Actions cache 持久化（`state/state.json`，不入库），仅首次基线或出现新事件时写入缓存，
-   避免每 5 分钟产生无效缓存；发信失败不保存 state，下次重试不丢报。
+   无变化的轮次不写缓存；发信失败不保存 state，下次重试不丢报。
 
 ## 数据源安全与可信度
 
@@ -57,10 +58,10 @@ python -m unittest discover -s tests -v
 
 - 位于 `gemini-deal-monitor` 仓库的 `reset-monitor/` 目录，由 `.github/workflows/reset-monitor.yml` 调度；
 - 复用仓库已有的 Secrets（`SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_TO` / `MAIL_FROM`），无需另配；
-- 仓库需保持 **Public**：每 5 分钟轮询约 288 次/天，私有仓库 2000 分钟/月免费额度约 7 天就会耗尽；
+- 仓库需保持 **Public**：15 分钟轮询约 96 次/天，私有仓库 2000 分钟/月免费额度仍会较快耗尽；
 - state 缓存在 `reset-monitor/state`，缓存键前缀 `reset-monitor-state-`，与 Gemini 优惠监控互不影响；
-- 手动验证：`Actions → Codex AGY Reset Monitor → Run workflow`，首次保持 `dry_run=true` 检查抓取与分类；
-  去掉勾选实跑时首次只建基线，不补发历史，之后有重置或预告才发信。
+- 手动验证：`Actions → Codex AGY Reset Monitor → Run workflow`，需要只抓取不发信时勾选 `dry_run`；
+  默认（不勾选）是实跑：首次只建基线，不补发历史，之后有重置或预告才发信。
 
 ## 注意事项
 

@@ -2,13 +2,13 @@ name: Codex AGY Reset Monitor
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Fetch and classify only, print email, do not send or save state"
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: codex-agy-reset-monitor
@@ -58,6 +58,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
             ARGS="--dry-run"
           fi
+          echo "monitor mode: ${ARGS:-live} (event=${{ github.event_name }})"
           python -m monitor.main $ARGS
           if [ -f state/.changed ]; then
             echo "state_changed=true" >> "$GITHUB_OUTPUT"

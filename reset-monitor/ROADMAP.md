@@ -7,7 +7,7 @@
 
 ## 边界
 
-- **做**：X 公开时间线 + 第三方追踪站多源轮询、重置/预告分类、跨源去重、邮件通知、GitHub Actions 每 5 分钟调度。
+- **做**：X 公开时间线 + 第三方追踪站多源轮询、重置/预告分类、跨源去重、邮件通知、Cloudflare Worker Cron（每 15 分钟）触发 Actions + GitHub 原生 schedule 每小时兜底。
 - **不做**：监测个人账号本地额度刷新时间、自动领取/使用额度、需要登录或付费 API 的抓取。
 
 ## 阶段与验收
@@ -18,14 +18,15 @@
 | S1 | 信号源抓取：X syndication、xcancel RSS、codexreset API、antigravityreset 页面 | 离线解析测试全绿；本地追踪站实抓成功 | 完成 |
 | S2 | 分类与去重：确认/预告/否定判定、平台+推文 ID 去重、首次基线 | 单测覆盖历史真实推文，29 测试全绿 | 完成 |
 | S3 | 邮件通知与编排：state、SMTP、失败重试、dry-run | 单测覆盖首次基线/新事件/发信失败/缺 SMTP | 完成 |
-| S4 | GitHub 公开仓库 + 每 5 分钟 Actions + Secrets | Actions dry-run 成功；实跑收到邮件 | 进行中 |
+| S4 | 公开仓库 + Cloudflare Cron 每 15 分钟触发 + 每小时兜底 + Secrets | Actions 实跑成功；有新事件时收到邮件 | 完成 |
 
 ## 关键决策
 
 1. **主源用 X 原推**：重置消息由负责人本人在 X 首发，追踪站和新闻都有分钟级延迟。
 2. **追踪站兜底**：X 公开通道非官方且可能限流；codexreset-news API 与 antigravityreset 页面提供结构化事件，保证可用性。
 3. **实际重置 + 官方预告都提醒**：预告能提前安排使用时间，邮件主题明确区分「已确认重置 / 官方预告」。
-4. **公开仓库 + 每 5 分钟**：私有仓库 2000 分钟/月约 7 天耗尽（288 次/天），公开仓库分钟数不限量。
+4. **公开仓库 + 每 15 分钟**：私有仓库 2000 分钟/月会较快耗尽（96 次/天），公开仓库分钟数不限量；
+   高频触发由 Cloudflare Worker Cron 负责，GitHub 原生 schedule 只做每小时兜底（其排队延迟可达数小时）。
 5. **首次静默基线 + 1 小时宽限**：避免部署时补发历史重置；若部署时刚发生重置仍会提醒。
 
 ## 进度记录
@@ -45,3 +46,10 @@
 - 2026-12-24：迁入 `gemini-deal-monitor` 仓库 `reset-monitor/` 子目录，新增独立 workflow
   `.github/workflows/reset-monitor.yml`，复用现有 SMTP Secrets，仓库公开以免费使用 5 分钟轮询；
   CI 增加 reset-monitor 编译与单测。独立仓库 workflow 停用。
+- 2026-12-24：触发架构调整——GitHub 原生 schedule 实测排队延迟数小时，改为 Cloudflare Worker Cron
+  每 15 分钟调用 `workflow_dispatch`（Worker 只持有仓库级 Actions 读写 PAT，无公网入口），
+  workflow 自带 schedule 降为每小时兜底（`17 * * * *`）。
+- 2026-12-24：修复空跑缺陷——`workflow_dispatch` 的 `dry_run` 默认值为 `true`，而 Worker 未传
+  `inputs`，导致云端触发的每次运行都是 `--dry-run`（抓取分类但不发信、不存 state，日志出现
+  `[matched]` 与 `dry run` 特征）。已将默认值改为 `false`，Worker 显式传 `dry_run=false`，
+  并在运行日志打印 `monitor mode: live|--dry-run` 便于核对。
