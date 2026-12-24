@@ -97,3 +97,16 @@
   英文 `bonus`/`steal`/`half price` 等表达、Google News 查询词，并新增西班牙/日本两地区源（共 18 源）。
   `lohnt`/`comparatif` 加入排除词避免“值不值得”类文章混入。本地 dry-run 18/18 源，邮件条目 9→16，
   新增均为真实优惠。74 测试全绿。
+- 2026-12-24：质量修正——邮件仍出现重复与科普类内容：① 黑五退款新闻被中英文 3 家媒体重复推送、
+  德国 5 折被 2 家重复推送；② Digital Boom 价格科普、Change.org 请愿、Fello AI/GamsGo 等 SEO 站混入。
+  聚类新增跨语言别名（谷歌→google）、实体 `google`/`student`、事件 `revoked`/`half_price`/`black_friday`；
+  过滤新增科普/指南/免费版类中英德法西日排除词，并增加 `blocked_media` 媒体黑名单
+  （Fello AI/GamsGo/Digital Boom/Change.org/Pasquale Pillitteri）。80 测试全绿。
+- 2026-12-24：采集策略修正（用户反馈）—— 移除按信源的 `blocked_media` 黑名单（会误伤科普站里
+  “怎么开通/领取会员”这类有用教程），改为纯内容层过滤：保留 how-to/开通/领取/省钱类指南，
+  仅按内容排除纯科普、对比评测、价格总览、请愿与免费版讨论；聚类去重保持跨语言 + 实体事件方案。
+  80 测试全绿。
+- 2026-12-24：规则分层优化——关键词过滤拆为三层：硬排除（评测/对比/请愿/免费版）→ 科普说明类
+  （`explainer_terms`）→ 可操作信号（`activation_terms`，命中时覆盖科普排除，保留开通/领取/省钱教程）；
+  聚类相似度计算忽略 `google/gemini/ai/pro` 等品牌词，避免不同事件仅因品牌词相同被误合并。
+  81 测试全绿。

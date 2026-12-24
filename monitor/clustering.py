@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -25,6 +25,8 @@ class ClusterRules:
     entity_terms: list[str]
     event_terms: dict[str, list[str]]
     similarity_threshold: float = 0.5
+    token_aliases: dict[str, str] = field(default_factory=dict)
+    similarity_ignore_tokens: list[str] = field(default_factory=list)
 
 
 def _stem(word: str) -> str:
@@ -53,6 +55,13 @@ def load_cluster_rules(path: Path) -> ClusterRules:
         entity_terms=[_normalize_term(term) for term in data.get("entity_terms", [])],
         event_terms=event_terms,
         similarity_threshold=float(data.get("similarity_threshold", 0.5)),
+        token_aliases={
+            _normalize_term(source): _normalize_term(target)
+            for source, target in data.get("token_aliases", {}).items()
+        },
+        similarity_ignore_tokens=[
+            _normalize_term(term) for term in data.get("similarity_ignore_tokens", [])
+        ],
     )
 
 
@@ -63,11 +72,13 @@ def _strip_media_suffix(title: str) -> str:
     return title
 
 
-def _title_tokens(title: str) -> set[str]:
+def _title_tokens(title: str, aliases: dict[str, str] | None = None) -> set[str]:
     lowered = _strip_media_suffix(title).lower().replace("-", "")
     tokens = {_stem(word) for word in TOKEN_RE.findall(lowered) if not word.isdigit()}
     for chunk in CJK_RE.findall(lowered):
         tokens.update(chunk[i : i + 2] for i in range(max(len(chunk) - 1, 1)))
+    if aliases:
+        tokens = {aliases.get(token, token) for token in tokens}
     return {token for token in tokens if token and token not in STOPWORDS}
 
 
@@ -98,12 +109,15 @@ def _event_label(tokens: set[str], rules: ClusterRules) -> str | None:
 
 def cluster_items(items: list[dict], rules: ClusterRules) -> list[dict]:
     kept: list[dict] = []
-    kept_tokens: list[set[str]] = []
+    kept_sim_tokens: list[set[str]] = []
     kept_keys: list[tuple[str | None, str | None]] = []
+    ignore = set(rules.similarity_ignore_tokens)
     for item in items:
-        tokens = _title_tokens(item.get("title", ""))
+        tokens = _title_tokens(item.get("title", ""), rules.token_aliases)
+        sim_tokens = tokens - ignore
         duplicate = any(
-            other and _jaccard(tokens, other) >= rules.similarity_threshold for other in kept_tokens
+            other and _jaccard(sim_tokens, other) >= rules.similarity_threshold
+            for other in kept_sim_tokens
         )
         entity = _entity_label(tokens, rules) if tokens else None
         event = _event_label(tokens, rules) if tokens else None
@@ -112,6 +126,6 @@ def cluster_items(items: list[dict], rules: ClusterRules) -> list[dict]:
         if duplicate:
             continue
         kept.append(item)
-        kept_tokens.append(tokens)
+        kept_sim_tokens.append(sim_tokens)
         kept_keys.append((entity, event))
     return kept
