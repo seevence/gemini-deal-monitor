@@ -1,0 +1,60 @@
+import unittest
+
+from monitor.classify import classify_reset
+
+
+class ClassifyResetTest(unittest.TestCase):
+    def assertCategory(self, text: str, expected: str | None):
+        result = classify_reset(text)
+        actual = result.category if result else None
+        self.assertEqual(actual, expected, text)
+
+    def test_confirmed_historical_tweets(self):
+        samples = [
+            "Resetting Gemini quota for everyone!",
+            "Resetting Gemini quota on AGY for all users 🚀 Some of the models like Gemini 3.8 Flash and Argon are leaving AGY.",
+            "Back to 100%. What will you do this weekend? https://t.co/gjEoQM5ZWq",
+            "Happy GPT-6.3 Astra day. Reset landed. https://t.co/OX5wriCWkq",
+            "Reset everyone’s Gemini quota on Antigravity. The caching improvements have increased the amount you get.",
+            "To mark a week of relentless shipping, we’re resetting everyone’s Gemini quota on Antigravity!",
+            "One more thing… In honor of Antigravity turning 1, we’re resetting quota for everyone across all models!",
+            "额度已重置，可以继续使用了",
+        ]
+        for sample in samples:
+            self.assertCategory(sample, "confirmed")
+
+    def test_official_preview_tweets(self):
+        samples = [
+            "OK fine. Reset landing tomorrow by 4pm PST. Merry GPT-6.3 Astra.",
+            "I'll press the reset button if this gets enough likes",
+            "明天将重置 Codex 额度",
+            "We are planning to reset limits soon",
+            "A reset is coming later tonight",
+        ]
+        for sample in samples:
+            self.assertCategory(sample, "preview")
+
+    def test_unrelated_or_negated_tweets_ignored(self):
+        samples = [
+            "Sound on. You can now generate sound for all your animation work (generating one for my reset button right now).",
+            "I'm not resetting anything",
+            "No reset today, sorry",
+            "We did not reset limits.",
+            "We are not resetting limits tomorrow",
+            "Gemini Helium is now available in Antigravity across all tiers.",
+            "We're rolling out a change to increase cache hit rate on Neon by around 4% on Antigravity.",
+            "Day 23/ Much requested iCloud Main & Calendar plugins.",
+        ]
+        for sample in samples:
+            self.assertCategory(sample, None)
+
+    def test_tracker_kind_fallback(self):
+        self.assertEqual(classify_reset("some neutral wording", "reported_completed").category, "confirmed")
+        self.assertEqual(classify_reset("some neutral wording", "planned").category, "preview")
+        self.assertIsNone(classify_reset("some neutral wording", "limits"))
+        self.assertIsNone(classify_reset("some neutral wording", "signal"))
+        self.assertIsNone(classify_reset("", "reported_completed"))
+
+
+if __name__ == "__main__":
+    unittest.main()

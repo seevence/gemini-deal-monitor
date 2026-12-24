@@ -1,0 +1,83 @@
+{
+  "state_limit": 500,
+  "baseline_grace_seconds": 3600,
+  "sources": [
+    {
+      "key": "codex_live_feed",
+      "platform": "codex",
+      "type": "codexreset_live_api",
+      "url": "https://codex-reset.com/api/feed",
+      "enabled": true
+    },
+    {
+      "key": "codex_tracker_api",
+      "platform": "codex",
+      "type": "codexreset_api",
+      "url": "https://codexreset-news.com/api/v1/tibo?limit=100",
+      "enabled": true
+    },
+    {
+      "key": "codex_x_tibo",
+      "platform": "codex",
+      "type": "x_syndication",
+      "handle": "thsottiaux",
+      "enabled": false
+    },
+    {
+      "key": "codex_xcancel_tibo",
+      "platform": "codex",
+      "type": "x_xcancel_rss",
+      "handle": "thsottiaux",
+      "enabled": false
+    },
+    {
+      "key": "agy_reset_status",
+      "platform": "agy",
+      "type": "agyreset_status_api",
+      "url": "https://agyreset.com/api/status.json",
+      "enabled": true
+    },
+    {
+      "key": "agy_gemini_resets",
+      "platform": "agy",
+      "type": "gemini_resets_api",
+      "url": "https://gemini-resets.com/api/v1/resets",
+      "enabled": true
+    },
+    {
+      "key": "agy_limitdigest",
+      "platform": "agy",
+      "type": "limitdigest_page",
+      "url": "https://limitdigest.com/guides/antigravity-quota-reset/",
+      "enabled": false
+    },
+    {
+      "key": "agy_x_mohansolo",
+      "platform": "agy",
+      "type": "x_syndication",
+      "handle": "_mohansolo",
+      "enabled": true
+    },
+    {
+      "key": "agy_x_official",
+      "platform": "agy",
+      "type": "x_syndication",
+      "handle": "antigravity",
+      "enabled": false
+    },
+    {
+      "key": "agy_xcancel_mohansolo",
+      "platform": "agy",
+      "type": "x_xcancel_rss",
+      "handle": "_mohansolo",
+      "enabled": false
+    },
+    {
+      "key": "agy_tracker_page",
+      "platform": "agy",
+      "type": "antigravityreset_page",
+      "url": "https://antigravityreset.net/",
+      "enabled": false
+    }
+  ]
+}

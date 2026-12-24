@@ -110,3 +110,6 @@
   （`explainer_terms`）→ 可操作信号（`activation_terms`，命中时覆盖科普排除，保留开通/领取/省钱教程）；
   聚类相似度计算忽略 `google/gemini/ai/pro` 等品牌词，避免不同事件仅因品牌词相同被误合并。
   81 测试全绿。
+- 2026-12-24：合并 Codex / AGY 额度重置监测为 `reset-monitor/` 子项目，新增独立 workflow
+  `.github/workflows/reset-monitor.yml`（每 5 分钟，复用现有 SMTP Secrets 与独立 state 缓存），
+  仓库改为 Public 以免费使用 Actions 分钟数；CI 同时运行两套测试。

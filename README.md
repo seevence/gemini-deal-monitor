@@ -2,6 +2,13 @@
 
 监测 Google AI Pro（Gemini）优惠活动的定时监控脚本：多源 RSS 聚合 + 官方页面文案 diff，发现新信息通过邮件通知。运行在 GitHub Actions，无需本机常开。
 
+本仓库包含两个独立监测任务，各自使用独立 workflow、独立 state 缓存和独立邮件：
+
+| 任务 | 目录 | Workflow | 频率 | 说明 |
+|---|---|---|---|---|
+| Gemini 优惠监控 | 根目录 | `Gemini Deal Monitor` | 每日 UTC 01:17 | 优惠活动日报 |
+| Codex / AGY 额度重置提醒 | `reset-monitor/` | `Codex AGY Reset Monitor` | 每 5 分钟 | 重置/预告即时邮件，详见 [reset-monitor/README.md](reset-monitor/README.md) |
+
 ## 监控范围
 
 - **Google News RSS 查询组**：`"Google AI Pro" / "Gemini Advanced" / "Google One AI Premium"` × 优惠词，
@@ -40,8 +47,8 @@ python -m unittest discover -s tests -v
 
 ## GitHub 部署
 
-1. 创建仓库并推送（建议私有）；
-2. 在 `Settings → Secrets and variables → Actions` 添加：
+1. 仓库需设为 **Public**：每 5 分钟运行的重置监测在私有仓库会超出 2000 分钟/月免费额度，公开仓库标准 runner 免费不限量；代码与配置不含敏感信息，SMTP 凭据仅存在 Secrets 中；
+2. 在 `Settings → Secrets and variables → Actions` 添加（两个 workflow 共用）：
 
 | Secret | 说明 | 示例 |
 |---|---|---|
@@ -54,8 +61,7 @@ python -m unittest discover -s tests -v
 
 3. `Actions → Gemini Deal Monitor → Run workflow`，首次带 `dry_run=true` 检查抓取结果，去掉后实跑收信。
 
-> 注意：私有仓库每月 2000 Actions 分钟免费额度，本 workflow 每天运行一次（UTC 01:17，北京时间 09:17），
-> 约消耗 45 分钟/月；GitHub 会在仓库 60 天无活动后自动停用 schedule，手动 dispatch 或推送一次即可恢复。
+> 注意：本 workflow 每天运行一次（UTC 01:17，北京时间 09:17），约消耗 45 分钟/月；重置监测每 5 分钟一次，因此仓库保持 Public 以使用免费不限量分钟数。GitHub 会在仓库 60 天无活动后自动停用 schedule，手动 dispatch 或推送一次即可恢复。
 
 ## 调优
 
