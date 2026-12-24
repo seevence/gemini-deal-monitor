@@ -65,7 +65,7 @@ jobs:
           python -m monitor.main $ARGS
 
       - name: Save monitor state
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true) }}
         uses: actions/cache/save@v4
         with:
           path: state

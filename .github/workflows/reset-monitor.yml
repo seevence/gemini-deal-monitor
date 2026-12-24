@@ -45,6 +45,7 @@ jobs:
             reset-monitor-state-
 
       - name: Run monitor
+        id: run
         env:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
@@ -58,9 +59,14 @@ jobs:
             ARGS="--dry-run"
           fi
           python -m monitor.main $ARGS
+          if [ -f state/.changed ]; then
+            echo "state_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "state_changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Save monitor state
-        if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true) }}
+        if: ${{ success() && steps.run.outputs.state_changed == 'true' }}
         uses: actions/cache/save@v4
         with:
           path: reset-monitor/state

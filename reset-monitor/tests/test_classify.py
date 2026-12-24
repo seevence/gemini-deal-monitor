@@ -50,6 +50,7 @@ class ClassifyResetTest(unittest.TestCase):
 
     def test_tracker_kind_fallback(self):
         self.assertEqual(classify_reset("some neutral wording", "reported_completed").category, "confirmed")
+        self.assertEqual(classify_reset("some neutral wording", "reset_completed").category, "confirmed")
         self.assertEqual(classify_reset("some neutral wording", "planned").category, "preview")
         self.assertIsNone(classify_reset("some neutral wording", "limits"))
         self.assertIsNone(classify_reset("some neutral wording", "signal"))
