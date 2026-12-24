@@ -129,6 +129,24 @@ class MainTest(unittest.TestCase):
         send_mock.assert_not_called()
         self.assertTrue(saved["initialized"])
 
+    def test_no_change_run_does_not_rewrite_state(self):
+        item = make_item(ts=time.time() - 60)
+        with TemporaryDirectory() as tmp:
+            state_path = Path(tmp) / "state.json"
+            initial = {"version": 1, "initialized": True, "seen": {"codex:1": time.time()}}
+            state_path.write_text(json.dumps(initial), encoding="utf-8")
+            before = state_path.read_text(encoding="utf-8")
+            with ExitStack() as stack:
+                stack.enter_context(mock.patch.object(main_module, "STATE_PATH", state_path))
+                stack.enter_context(mock.patch.object(main_module, "fetch_all", return_value=([item], 1, 1)))
+                stack.enter_context(mock.patch.object(main_module, "send_email"))
+                stack.enter_context(mock.patch.object(main_module, "smtp_config_from_env", return_value=SMTP))
+                stack.enter_context(mock.patch("builtins.print"))
+                code = main_module.main([])
+            self.assertEqual(code, 0)
+            self.assertEqual(state_path.read_text(encoding="utf-8"), before)
+            self.assertFalse((Path(tmp) / ".changed").exists())
+
     def test_dedupe_items_merges_hint_kind(self):
         first = make_item("1", text="neutral wording")
         second = make_item("1", text="neutral wording", hint_kind="planned")
