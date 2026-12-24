@@ -1,0 +1,67 @@
+name: Codex AGY Reset Monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch and classify only, print email, do not send or save state"
+        type: boolean
+        default: true
+
+concurrency:
+  group: codex-agy-reset-monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: reset-monitor
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: reset-monitor/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore monitor state
+        uses: actions/cache/restore@v4
+        with:
+          path: reset-monitor/state
+          key: reset-monitor-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            reset-monitor-state-
+
+      - name: Run monitor
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="--dry-run"
+          fi
+          python -m monitor.main $ARGS
+
+      - name: Save monitor state
+        if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.dry_run != true) }}
+        uses: actions/cache/save@v4
+        with:
+          path: reset-monitor/state
+          key: reset-monitor-state-${{ github.run_id }}-${{ github.run_attempt }}
