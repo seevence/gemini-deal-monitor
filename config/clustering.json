@@ -1,5 +1,18 @@
 {
   "similarity_threshold": 0.5,
+  "similarity_ignore_tokens": [
+    "google",
+    "gemini",
+    "ai",
+    "pro",
+    "premium",
+    "plus",
+    "one",
+    "plan",
+    "plans",
+    "subscription",
+    "subscriptions"
+  ],
   "token_aliases": {
     "谷歌": "google"
   },

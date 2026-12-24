@@ -13,6 +13,8 @@ def make_rules(
     gemini_term: str = "gemini",
     subscription_hints: list[str] | None = None,
     exclude_terms: list[str] | None = None,
+    explainer_terms: list[str] | None = None,
+    activation_terms: list[str] | None = None,
 ) -> KeywordRules:
     return KeywordRules(
         product_terms=product_terms,
@@ -20,6 +22,8 @@ def make_rules(
         subscription_hints=subscription_hints or [],
         offer_terms=offer_terms,
         exclude_terms=exclude_terms or [],
+        explainer_terms=explainer_terms or [],
+        activation_terms=activation_terms or [],
     )
 
 
@@ -104,6 +108,8 @@ class RelevanceTest(unittest.TestCase):
                 "subscription_hints": ["PLAN"],
                 "offer_terms": ["FREE"],
                 "exclude_terms": ["REVIEW"],
+                "explainer_terms": ["WHAT IS"],
+                "activation_terms": ["HOW TO GET"],
             }
             path.write_text(json.dumps(payload), encoding="utf-8")
             loaded = load_keyword_rules(path)
@@ -112,6 +118,8 @@ class RelevanceTest(unittest.TestCase):
             self.assertEqual(loaded.subscription_hints, ["plan"])
             self.assertEqual(loaded.offer_terms, ["free"])
             self.assertEqual(loaded.exclude_terms, ["review"])
+            self.assertEqual(loaded.explainer_terms, ["what is"])
+            self.assertEqual(loaded.activation_terms, ["how to get"])
 
     def test_openai_pro_offer_is_ignored_with_real_config(self):
         config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
@@ -155,6 +163,18 @@ class RelevanceTest(unittest.TestCase):
             "Google AI Pro, wann es sich gegenüber Ultra und Gratis-Gemini lohnt", rules
         )
         self.assertFalse(ok)
+
+    def test_explainer_excluded_unless_activation_guide(self):
+        rules = make_rules(
+            ["google ai pro"],
+            ["free"],
+            explainer_terms=["what is"],
+            activation_terms=["how to get"],
+        )
+        ok, _ = is_relevant("What is Google AI Pro and is it free?", rules)
+        self.assertFalse(ok)
+        ok, _ = is_relevant("What is Google AI Pro and how to get it free", rules)
+        self.assertTrue(ok)
 
     def test_real_config_excludes_pure_explainers_and_petitions(self):
         config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"

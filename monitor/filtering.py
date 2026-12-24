@@ -18,6 +18,8 @@ class KeywordRules:
     subscription_hints: list[str]
     offer_terms: list[str]
     exclude_terms: list[str] = field(default_factory=list)
+    explainer_terms: list[str] = field(default_factory=list)
+    activation_terms: list[str] = field(default_factory=list)
 
     @property
     def watch_terms(self) -> list[str]:
@@ -33,6 +35,8 @@ def load_keyword_rules(path: Path) -> KeywordRules:
         subscription_hints=[term.lower() for term in data["subscription_hints"]],
         offer_terms=[term.lower() for term in data["offer_terms"]],
         exclude_terms=[term.lower() for term in data.get("exclude_terms", [])],
+        explainer_terms=[term.lower() for term in data.get("explainer_terms", [])],
+        activation_terms=[term.lower() for term in data.get("activation_terms", [])],
     )
 
 
@@ -51,6 +55,9 @@ def is_relevant(text: str, rules: KeywordRules) -> tuple[bool, list[str]]:
     hint_hits = [term for term in rules.subscription_hints if term_in_text(term, lowered)]
     gemini_hit = term_in_text(rules.gemini_term, lowered) and bool(hint_hits)
     if not offer_hits or not (strong_hits or gemini_hit):
+        return False, []
+    has_activation = any(term_in_text(term, lowered) for term in rules.activation_terms)
+    if not has_activation and any(term_in_text(term, lowered) for term in rules.explainer_terms):
         return False, []
     hits = strong_hits + ([rules.gemini_term] if gemini_hit else []) + offer_hits
     return True, list(dict.fromkeys(hits))

@@ -58,6 +58,25 @@ class ClusterItemsTest(unittest.TestCase):
         self.assertEqual(len(kept), 1)
         self.assertEqual(kept[0]["link"], "https://new")
 
+    def test_brand_tokens_do_not_force_merge(self):
+        items = [
+            item("Google AI Pro adds Gemini model", "https://a"),
+            item("Google AI Pro drops Gemini model", "https://b"),
+        ]
+        with_ignore = ClusterRules(
+            entity_terms=["google"],
+            event_terms={},
+            similarity_threshold=0.5,
+            similarity_ignore_tokens=["google", "ai", "pro", "gemini"],
+        )
+        without_ignore = ClusterRules(
+            entity_terms=["google"],
+            event_terms={},
+            similarity_threshold=0.5,
+        )
+        self.assertEqual(len(cluster_items(items, with_ignore)), 2)
+        self.assertEqual(len(cluster_items(items, without_ignore)), 1)
+
 
 REAL_RULES = load_cluster_rules(Path(__file__).resolve().parent.parent / "config" / "clustering.json")
 

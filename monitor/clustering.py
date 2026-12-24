@@ -26,6 +26,7 @@ class ClusterRules:
     event_terms: dict[str, list[str]]
     similarity_threshold: float = 0.5
     token_aliases: dict[str, str] = field(default_factory=dict)
+    similarity_ignore_tokens: list[str] = field(default_factory=list)
 
 
 def _stem(word: str) -> str:
@@ -58,6 +59,9 @@ def load_cluster_rules(path: Path) -> ClusterRules:
             _normalize_term(source): _normalize_term(target)
             for source, target in data.get("token_aliases", {}).items()
         },
+        similarity_ignore_tokens=[
+            _normalize_term(term) for term in data.get("similarity_ignore_tokens", [])
+        ],
     )
 
 
@@ -105,12 +109,15 @@ def _event_label(tokens: set[str], rules: ClusterRules) -> str | None:
 
 def cluster_items(items: list[dict], rules: ClusterRules) -> list[dict]:
     kept: list[dict] = []
-    kept_tokens: list[set[str]] = []
+    kept_sim_tokens: list[set[str]] = []
     kept_keys: list[tuple[str | None, str | None]] = []
+    ignore = set(rules.similarity_ignore_tokens)
     for item in items:
         tokens = _title_tokens(item.get("title", ""), rules.token_aliases)
+        sim_tokens = tokens - ignore
         duplicate = any(
-            other and _jaccard(tokens, other) >= rules.similarity_threshold for other in kept_tokens
+            other and _jaccard(sim_tokens, other) >= rules.similarity_threshold
+            for other in kept_sim_tokens
         )
         entity = _entity_label(tokens, rules) if tokens else None
         event = _event_label(tokens, rules) if tokens else None
@@ -119,6 +126,6 @@ def cluster_items(items: list[dict], rules: ClusterRules) -> list[dict]:
         if duplicate:
             continue
         kept.append(item)
-        kept_tokens.append(tokens)
+        kept_sim_tokens.append(sim_tokens)
         kept_keys.append((entity, event))
     return kept
