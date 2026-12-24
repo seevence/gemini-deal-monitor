@@ -18,12 +18,18 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "sources.json"
 STATE_PATH = ROOT / "state" / "state.json"
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+CHANGED_MARKER = ".changed"
 
 log = logging.getLogger("monitor")
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _save_state(state: dict) -> None:
+    save_state(STATE_PATH, state)
+    (STATE_PATH.parent / CHANGED_MARKER).write_text(str(time.time()), encoding="utf-8")
 
 
 def dedupe_items(items: list[dict]) -> list[dict]:
@@ -61,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
     state_limit = int(config.get("state_limit", 500))
     grace_seconds = int(config.get("baseline_grace_seconds", 3600))
     state = load_state(STATE_PATH)
+    marker = STATE_PATH.parent / CHANGED_MARKER
+    if marker.exists():
+        marker.unlink()
 
     raw_items, sources_ok, sources_total = fetch_all(sources)
     log.info("[summary] sources_ok=%d/%d raw_items=%d", sources_ok, sources_total, len(raw_items))
@@ -113,8 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     if not new_items:
         if first_run:
             state["initialized"] = True
-        if not args.dry_run:
-            save_state(STATE_PATH, state)
+            if not args.dry_run:
+                _save_state(state)
         if args.dry_run:
             for item in matched:
                 log.info(
@@ -154,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
 
     mark_seen(state, new_items, now_ts, state_limit)
     state["initialized"] = True
-    save_state(STATE_PATH, state)
+    _save_state(state)
     log.info("email sent: %s", subject)
     return 0
 

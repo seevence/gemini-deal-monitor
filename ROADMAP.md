@@ -113,3 +113,6 @@
 - 2026-12-24：合并 Codex / AGY 额度重置监测为 `reset-monitor/` 子项目，新增独立 workflow
   `.github/workflows/reset-monitor.yml`（每 5 分钟，复用现有 SMTP Secrets 与独立 state 缓存），
   仓库改为 Public 以免费使用 Actions 分钟数；CI 同时运行两套测试。
+- 2026-12-24：稳定性排查与修复——Gemini workflow 保存 state 增加 `success()` 条件，避免失败运行覆盖缓存；
+  reset-monitor 补齐 `reset_completed` 追踪类型兜底、state 仅在首次基线或有新事件时写入缓存
+  （减少每 5 分钟缓存写入）；Gemini 新代码 Actions dry-run 验证 18/18 源、3/3 页面、6 条邮件正常。

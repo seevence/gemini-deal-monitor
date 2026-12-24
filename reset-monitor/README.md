@@ -31,7 +31,8 @@ X 的公开时间线接口在 Actions 共享 IP 上容易返回 429，AGY 的实
 1. GitHub Actions 每 5 分钟运行一次，并发抓取全部信号源；
 2. 去重、分类后，只保留 state 中未见过的事件；
 3. 有「实际重置」或「官方预告」时发送邮件（一封信聚合多条），发送成功后才更新 state；
-4. state 由 Actions cache 持久化（`state/state.json`，不入库）；发信失败不保存 state，下次重试不丢报。
+4. state 由 Actions cache 持久化（`state/state.json`，不入库），仅首次基线或出现新事件时写入缓存，
+   避免每 5 分钟产生无效缓存；发信失败不保存 state，下次重试不丢报。
 
 ## 数据源安全与可信度
 

@@ -56,7 +56,9 @@ PREVIEW_PATTERNS = [
     )
 ]
 
-TRACKER_CONFIRMED_KINDS = frozenset({"reported_completed", "reset", "confirmed", "completed"})
+TRACKER_CONFIRMED_KINDS = frozenset(
+    {"reported_completed", "reset", "reset_completed", "confirmed", "completed"}
+)
 TRACKER_PREVIEW_KINDS = frozenset({"planned", "hint", "preview"})
 
 
