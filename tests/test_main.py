@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import mock
 
 from monitor import main as main_module
@@ -30,12 +31,19 @@ def make_entry(entry_key: str, title: str, ts: float = 0.0) -> dict:
 
 
 class CollectFeedItemsTest(unittest.TestCase):
-    def _collect(self, entries: list[dict], state: dict, source_key: str = "s", window_days: int = 30):
+    def _collect(
+        self,
+        entries: list[dict],
+        state: dict,
+        source_key: str = "s",
+        window_days: int = 30,
+        rules: KeywordRules | None = None,
+    ):
         sources = [{"source_key": source_key, "name": "Src", "url": "https://feed"}]
         with mock.patch.object(main_module, "fetch_feed", return_value=b"x"), mock.patch.object(
             main_module, "parse_entries", return_value=entries
         ):
-            return main_module.collect_feed_items(sources, state, RULES, window_days)
+            return main_module.collect_feed_items(sources, state, rules or RULES, window_days)
 
     def test_all_relevant_items_in_window_collected(self):
         entries = [make_entry(f"id-{i}", "Google AI Pro free for students") for i in range(8)]
@@ -79,6 +87,23 @@ class CollectFeedItemsTest(unittest.TestCase):
         self.assertTrue(items[0]["is_new"])
         self.assertEqual(items[0]["media"], "Src")
         self.assertIn("duration", items[0])
+
+    def test_blocked_media_entries_skipped(self):
+        rules = KeywordRules(
+            product_terms=["google ai pro"],
+            gemini_term="gemini",
+            subscription_hints=["plan"],
+            offer_terms=["free"],
+            blocked_media=["gamsgo"],
+        )
+        blocked = make_entry("blocked", "Google AI Pro free ways to save")
+        blocked["source"] = SimpleNamespace(title="GamsGo")
+        allowed = make_entry("allowed", "Google AI Pro free for students")
+        allowed["source"] = SimpleNamespace(title="Android Authority")
+        state = {"version": 1, "feeds": {}, "pages": {}}
+        items, _ = self._collect([blocked, allowed], state, rules=rules)
+        self.assertEqual([item["title"] for item in items], ["Google AI Pro free for students"])
+        self.assertEqual(len(state["feeds"]["s"]["seen"]), 1)
 
 
 class SelectEmailItemsTest(unittest.TestCase):

@@ -97,3 +97,8 @@
   英文 `bonus`/`steal`/`half price` 等表达、Google News 查询词，并新增西班牙/日本两地区源（共 18 源）。
   `lohnt`/`comparatif` 加入排除词避免“值不值得”类文章混入。本地 dry-run 18/18 源，邮件条目 9→16，
   新增均为真实优惠。74 测试全绿。
+- 2026-12-24：质量修正——邮件仍出现重复与科普类内容：① 黑五退款新闻被中英文 3 家媒体重复推送、
+  德国 5 折被 2 家重复推送；② Digital Boom 价格科普、Change.org 请愿、Fello AI/GamsGo 等 SEO 站混入。
+  聚类新增跨语言别名（谷歌→google）、实体 `google`/`student`、事件 `revoked`/`half_price`/`black_friday`；
+  过滤新增科普/指南/免费版类中英德法西日排除词，并增加 `blocked_media` 媒体黑名单
+  （Fello AI/GamsGo/Digital Boom/Change.org/Pasquale Pillitteri）。80 测试全绿。

@@ -13,10 +13,11 @@
 
 ## 工作原理
 
-1. 每次运行拉取全部 feed，按「产品词 + 优惠词」组合过滤（并排除评测/对比类文章），
-   按 `published` 只保留最近 30 天；
+1. 每次运行拉取全部 feed，按「产品词 + 优惠词」组合过滤（排除评测/对比/科普/指南类文章，
+   并跳过配置中的 SEO 内容站黑名单），按 `published` 只保留最近 30 天；
 2. 候选按发布时间倒序，先按链接/标题精确去重，再按「实体 + 事件类型」聚类
-   （多家媒体报道同一活动只保留 1 条，例如 6 条 Jio 新闻合并为 2 条），每封最多 40 条；
+   （多家媒体报道同一活动只保留 1 条，支持「谷歌→google」等跨语言别名，例如 6 条 Jio 新闻合并为 2 条），
+   每封最多 40 条；
 3. 每日邮件是「当前有效活动全量摘要」，每条标注发布时间、媒体、活动期（文本可提取时）、
    新增或已持续天数；
 4. Playwright 抓取页面正文，规范化后与上次快照 diff；变化行含价格/优惠关键词或 ≥3 行结构性变化才告警，
@@ -58,6 +59,7 @@ python -m unittest discover -s tests -v
 ## 调优
 
 - 增删源：`config/sources.json`（`window_days` 控制时间窗，默认 30 天）
-- 关键词：`config/keywords.json`（`product_terms` / `offer_terms` 需同时命中）
-- 聚类去重：`config/clustering.json`（实体词、事件词、相似度阈值）
+- 关键词：`config/keywords.json`（`product_terms` / `offer_terms` 需同时命中；`exclude_terms` 排除科普/评测类；
+  `blocked_media` 屏蔽 SEO 内容站）
+- 聚类去重：`config/clustering.json`（实体词、事件词、跨语言别名、相似度阈值）
 - 页面与等待时间：`config/pages.json`

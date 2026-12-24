@@ -1,5 +1,8 @@
 {
   "similarity_threshold": 0.5,
+  "token_aliases": {
+    "谷歌": "google"
+  },
   "entity_terms": [
     "jio",
     "airtel",
@@ -7,9 +10,40 @@
     "t-mobile",
     "tmobile",
     "coursera",
-    "chromebook"
+    "chromebook",
+    "student",
+    "google"
   ],
   "event_terms": {
+    "revoked": [
+      "refund",
+      "refunds",
+      "refunded",
+      "revoke",
+      "revoked",
+      "ban",
+      "banned",
+      "lose",
+      "losing",
+      "lost",
+      "清退",
+      "退款",
+      "封禁",
+      "回收"
+    ],
+    "half_price": [
+      "halben",
+      "halber",
+      "halbiert",
+      "half",
+      "moitié",
+      "半价",
+      "半價"
+    ],
+    "black_friday": [
+      "friday",
+      "黑五"
+    ],
     "ended": [
       "discontinue",
       "discontinued",

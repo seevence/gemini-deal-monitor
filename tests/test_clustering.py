@@ -59,6 +59,53 @@ class ClusterItemsTest(unittest.TestCase):
         self.assertEqual(kept[0]["link"], "https://new")
 
 
+REAL_RULES = load_cluster_rules(Path(__file__).resolve().parent.parent / "config" / "clustering.json")
+
+
+class RealConfigClusterTest(unittest.TestCase):
+    def test_cross_language_refund_news_merged(self):
+        items = [
+            item(
+                "Some Google AI Pro subscribers are unexpectedly losing their $99.99 Black Friday deals - Android Authority",
+                "https://new",
+            ),
+            item(
+                "谷歌大模型取消 Google AI Pro 黑五优惠订阅，多国用户遭遇强制退款 - www.me.news",
+                "https://b",
+            ),
+            item(
+                "谷歌集中清退部分 AI Pro 违规订阅用户，黑五 99 美元优惠购买后也遭退款 - DoNews",
+                "https://c",
+            ),
+        ]
+        kept = cluster_items(items, REAL_RULES)
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["link"], "https://new")
+
+    def test_german_black_friday_duplicates_merged(self):
+        items = [
+            item("Google AI Pro zum halben Preis am Black Friday - CHIP", "https://a"),
+            item(
+                "Google One: Google AI Pro Abo jetzt zum halben Preis! 50 Prozent Rabatt auf Speicherplatz, Gemini und mehr - GoogleWatchBlog",
+                "https://b",
+            ),
+        ]
+        self.assertEqual(len(cluster_items(items, REAL_RULES)), 1)
+
+    def test_refund_news_not_merged_with_bundle_deal(self):
+        items = [
+            item(
+                "Some Google AI Pro subscribers are unexpectedly losing their $99.99 Black Friday deals - Android Authority",
+                "https://a",
+            ),
+            item(
+                "Google AI Pro: Chromebook-Plus-Kunden erhalten bis zu 12 Monate gratis - ad-hoc-news.de",
+                "https://b",
+            ),
+        ]
+        self.assertEqual(len(cluster_items(items, REAL_RULES)), 2)
+
+
 class LoadClusterRulesTest(unittest.TestCase):
     def test_real_config_loads(self):
         config_path = Path(__file__).resolve().parent.parent / "config" / "clustering.json"

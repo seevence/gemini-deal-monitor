@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from monitor.filtering import KeywordRules, entry_id, is_relevant, load_keyword_rules
+from monitor.filtering import KeywordRules, entry_id, is_blocked_media, is_relevant, load_keyword_rules
 from monitor.state import SEEN_LIMIT, load_state, mark_seen, seen_first_seen, seen_ids
 
 
@@ -104,6 +104,7 @@ class RelevanceTest(unittest.TestCase):
                 "subscription_hints": ["PLAN"],
                 "offer_terms": ["FREE"],
                 "exclude_terms": ["REVIEW"],
+                "blocked_media": ["GamsGo"],
             }
             path.write_text(json.dumps(payload), encoding="utf-8")
             loaded = load_keyword_rules(path)
@@ -112,6 +113,7 @@ class RelevanceTest(unittest.TestCase):
             self.assertEqual(loaded.subscription_hints, ["plan"])
             self.assertEqual(loaded.offer_terms, ["free"])
             self.assertEqual(loaded.exclude_terms, ["review"])
+            self.assertEqual(loaded.blocked_media, ["gamsgo"])
 
     def test_openai_pro_offer_is_ignored_with_real_config(self):
         config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
@@ -155,6 +157,28 @@ class RelevanceTest(unittest.TestCase):
             "Google AI Pro, wann es sich gegenüber Ultra und Gratis-Gemini lohnt", rules
         )
         self.assertFalse(ok)
+
+    def test_real_config_excludes_educational_and_seo_titles(self):
+        config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
+        rules = load_keyword_rules(config_path)
+        samples = [
+            "Gemini Plans and Prices: Free, AI Plus, Pro and Ultra - Digital Boom",
+            'PARTIAL VICTORY: Google Unlocked Gemini 4 Hydrogen — But Free-Tier Limits Are NOT "Google AI Pro" - Change.org',
+            "How to Get Gemini Pro Free in 2026 (10 Ways + Student Plan) - GamsGo",
+            "Google AI Pro 科普：免费版与 Pro 有什么区别",
+            "Google AI Pro, was ist der Unterschied zwischen Gratis und Pro?",
+            "Google AI Pro とは？無料プランとの違いを解説",
+        ]
+        for sample in samples:
+            ok, _ = is_relevant(sample, rules)
+            self.assertFalse(ok, sample)
+
+    def test_real_config_loads_blocked_media(self):
+        config_path = Path(__file__).resolve().parent.parent / "config" / "keywords.json"
+        rules = load_keyword_rules(config_path)
+        self.assertTrue(is_blocked_media("Fello AI", rules))
+        self.assertTrue(is_blocked_media("GamsGo", rules))
+        self.assertFalse(is_blocked_media("Android Authority", rules))
 
     def test_watch_terms_deduplicated(self):
         rules = make_rules(["gemini"], ["free"], gemini_term="gemini", subscription_hints=["gemini", "plan"])

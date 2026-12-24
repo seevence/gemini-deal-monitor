@@ -18,6 +18,7 @@ class KeywordRules:
     subscription_hints: list[str]
     offer_terms: list[str]
     exclude_terms: list[str] = field(default_factory=list)
+    blocked_media: list[str] = field(default_factory=list)
 
     @property
     def watch_terms(self) -> list[str]:
@@ -33,7 +34,12 @@ def load_keyword_rules(path: Path) -> KeywordRules:
         subscription_hints=[term.lower() for term in data["subscription_hints"]],
         offer_terms=[term.lower() for term in data["offer_terms"]],
         exclude_terms=[term.lower() for term in data.get("exclude_terms", [])],
+        blocked_media=[media.lower() for media in data.get("blocked_media", [])],
     )
+
+
+def is_blocked_media(media: str, rules: KeywordRules) -> bool:
+    return media.strip().lower() in rules.blocked_media
 
 
 def term_in_text(term: str, text: str) -> bool:
