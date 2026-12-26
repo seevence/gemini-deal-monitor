@@ -46,7 +46,8 @@ CONFIRMED_PATTERNS = [
 PREVIEW_PATTERNS = [
     re.compile(pattern)
     for pattern in (
-        r"\breset\s+(?:is\s+|will\s+|would\s+|might\s+|may\s+|could\s+)?(?:landing|land|coming)\b",
+        r"\breset\s+(?:is\s+|will\s+|would\s+|might\s+|may\s+|could\s+)?(?:landing|land|lands|coming)\b",
+        r"\breset(?:s|ting)?\s+(?:every|each)\s+(?:single\s+)?(?:day|week)\b",
         r"\b(?:will|would|might|may|could|going\s+to|gonna|plan\s+to|planning\s+to|hope\s+to|intend\s+to|about\s+to)\s+(?:be\s+)?reset(?:ting)?\b",
         r"\breset\s+(?:tomorrow|soon|later|today|tonight|this\s+weekend|next\s+week|in\s+\d+)\b",
         r"\breset\s+(?:is\s+)?(?:imminent|incoming|on\s+the\s+way|scheduled|planned)\b",

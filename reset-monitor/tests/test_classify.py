@@ -26,6 +26,8 @@ class ClassifyResetTest(unittest.TestCase):
     def test_official_preview_tweets(self):
         samples = [
             "OK fine. Reset landing tomorrow by 4pm PST. Merry GPT-6.3 Astra.",
+            "Reset lands before 1pm PST today. Hope you have a fabulous day.",
+            "How about I reset every single day for a few days. Also, merry Christmas Chubby.",
             "I'll press the reset button if this gets enough likes",
             "明天将重置 Codex 额度",
             "We are planning to reset limits soon",
