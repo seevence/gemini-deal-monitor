@@ -53,3 +53,9 @@
   `inputs`，导致云端触发的每次运行都是 `--dry-run`（抓取分类但不发信、不存 state，日志出现
   `[matched]` 与 `dry run` 特征）。已将默认值改为 `false`，Worker 显式传 `dry_run=false`，
   并在运行日志打印 `monitor mode: live|--dry-run` 便于核对。
+- 2026-12-26：用 171 条历史推文回放校准文本规则——补 `reset lands`（第三人称）、
+  `reset every single day`（重复重置）、`landing within/in/over`、`should land`、
+  `reset button pressed`、`reseting` 拼写、`have now been reset`、`reset its own limits`、
+  `full reset`、`another reset`、`reset for all` 等写法。文本规则漏判从 6 条降到 3 条
+  （剩余 3 条为追踪站自撰摘要，带 kind 兜底不影响），分类错判从 5 条降到 2 条
+  （双事件推文，归类为已确认可接受），`kind=other` 闲聊零命中。

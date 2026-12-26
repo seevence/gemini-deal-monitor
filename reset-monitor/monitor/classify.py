@@ -31,8 +31,11 @@ CONFIRMED_PATTERNS = [
     re.compile(pattern)
     for pattern in (
         r"\breset(?:ting)?\s+(?:the\s+|everyone'?s\s+|all\s+)?(?:gemini\s+|codex\s+|all\s+)?(?:quotas?|limits?|usage|rate\s*limits?)\b",
-        r"\b(?:quotas?|limits?|usage|rate\s*limits?)\s+(?:is|are|was|were|have\s+been|has\s+been|been)?\s*(?:fully\s+|completely\s+|all\s+)?reset\b",
-        r"\breset(?:ting)?\s+(?:for\s+)?(?:everyone|all\s+users|everybody)\b",
+        r"\b(?:quotas?|limits?|usage|rate\s*limits?)\s+(?:is|are|was|were|have|has)?\s*(?:now\s+|just\s+|already\s+)?(?:been\s+)?\s*(?:fully\s+|completely\s+|all\s+)?reset\b",
+        r"\breset(?:ting)?\s+(?:its|their|our|your)\s+(?:own\s+)?(?:rate\s*limits?|limits?|usage)\b",
+        r"\bfull\s+reset\b",
+        r"\banother\s+reset\b",
+        r"\breset(?:ting)?\s+(?:for\s+)?(?:everyone|all(?:\s+users)?|everybody)\b",
         r"\breset\s+(?:has\s+)?landed\b",
         r"\breset\s+in\s+the\s+bag\b",
         r"\breset\s+(?:is\s+)?(?:live|done|complete|completed|propagated)\b",
@@ -47,8 +50,12 @@ PREVIEW_PATTERNS = [
     re.compile(pattern)
     for pattern in (
         r"\breset\s+(?:is\s+|will\s+|would\s+|might\s+|may\s+|could\s+)?(?:landing|land|lands|coming)\b",
+        r"\b(?:landing|land|lands)\s+(?:within|in|over|by|before|shortly)\b",
+        r"\b(?:should|will|would|could|might|may)\s+(?:be\s+)?land(?:ing|s)?\b",
+        r"\breset\s+button\s+(?:pressed|hit|clicked)\b",
+        r"\breset\s+(?:within|in)\s+the\s+(?:next\s+)?(?:hour|\d+\s*(?:minutes?|hours?))\b",
         r"\breset(?:s|ting)?\s+(?:every|each)\s+(?:single\s+)?(?:day|week)\b",
-        r"\b(?:will|would|might|may|could|going\s+to|gonna|plan\s+to|planning\s+to|hope\s+to|intend\s+to|about\s+to)\s+(?:be\s+)?reset(?:ting)?\b",
+        r"\b(?:will|would|might|may|could|going\s+to|gonna|plan\s+to|planning\s+to|hope\s+to|intend\s+to|about\s+to)\s+(?:be\s+)?reset(?:t?ing)?\b",
         r"\breset\s+(?:tomorrow|soon|later|today|tonight|this\s+weekend|next\s+week|in\s+\d+)\b",
         r"\breset\s+(?:is\s+)?(?:imminent|incoming|on\s+the\s+way|scheduled|planned)\b",
         r"\b(?:press|pressing|hit|hitting)\s+(?:the\s+)?reset\s+button\b",

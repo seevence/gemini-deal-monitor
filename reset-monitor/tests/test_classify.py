@@ -18,6 +18,12 @@ class ClassifyResetTest(unittest.TestCase):
             "Reset everyone’s Gemini quota on Antigravity. The caching improvements have increased the amount you get.",
             "To mark a week of relentless shipping, we’re resetting everyone’s Gemini quota on Antigravity!",
             "One more thing… In honor of Antigravity turning 1, we’re resetting quota for everyone across all models!",
+            "Codex usage limits have now been reset across all paid plans. Enjoy the weekend!",
+            "Codex 1-year anniversary: let Codex reset its own rate limits across all plans.",
+            "9M active users: another reset, restoring 100% weekly usage limit.",
+            "8M active users across Codex and ChatGPT Work: reset for all, and still no 5h rate limit, to explore GPT-5.6 Sol.",
+            "Enjoy a full reset of your usage limits for ChatGPT Work and Codex. Propagating in the next hour.",
+            "The Codex usage limits have been reset for all paid ChatGPT subscriptions.",
             "额度已重置，可以继续使用了",
         ]
         for sample in samples:
@@ -29,6 +35,11 @@ class ClassifyResetTest(unittest.TestCase):
             "Reset lands before 1pm PST today. Hope you have a fabulous day.",
             "How about I reset every single day for a few days. Also, merry Christmas Chubby.",
             "I'll press the reset button if this gets enough likes",
+            "OK, Codex is back and stable. Reset button pressed, should see it in a bit",
+            "You have come to expect it, but yes, that means we will be reseting rate limits in a bit.",
+            "Full reset within the hour plus one additional banked reset, after usage was being consumed faster than expected.",
+            "The banked reset has been activated and should land in everyones accounts sometime soon!",
+            "10M users: new usage reset for paid Codex and ChatGPT Work users, landing within the hour.",
             "明天将重置 Codex 额度",
             "We are planning to reset limits soon",
             "A reset is coming later tonight",
@@ -46,6 +57,9 @@ class ClassifyResetTest(unittest.TestCase):
             "Gemini Helium is now available in Antigravity across all tiers.",
             "We're rolling out a change to increase cache hit rate on Neon by around 4% on Antigravity.",
             "Day 23/ Much requested iCloud Main & Calendar plugins.",
+            "Banked reset is online",
+            "Talking about 5h limit on Plus 20 plan?",
+            "Some of you noticed limits drained faster in Codex, we root caused it to an optimization that we rolled back.",
         ]
         for sample in samples:
             self.assertCategory(sample, None)
