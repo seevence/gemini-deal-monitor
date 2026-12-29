@@ -98,14 +98,16 @@ def _category_color(item: dict) -> str:
     return CATEGORY_COLORS.get(item.get("category", ""), "#6b7280")
 
 
-def _time_lines(moment: dict[str, str] | None) -> list[tuple[str, str]]:
+def _time_html(item: dict) -> str:
+    moment = _moment(item.get("published_ts", 0.0))
     if moment is None:
-        return [("发布时间", "未知")]
-    return [
-        ("太平洋时间", moment["pacific"]),
-        ("北京时间", moment["beijing"]),
-        ("UTC", moment["utc"]),
-    ]
+        return '<div style="font-size:14px;color:#6b7280;margin:0 0 10px">发布时间未知</div>'
+    return (
+        '<div style="margin:0 0 10px;line-height:1.5">'
+        f'<span style="font-size:16px;font-weight:700;color:#111827">北京时间 {moment["beijing"]}</span>'
+        f'<br><span style="font-size:13px;color:#6b7280">太平洋时间 {moment["pacific"]}</span>'
+        "</div>"
+    )
 
 
 def _html_item(index: int, item: dict) -> str:
@@ -114,37 +116,41 @@ def _html_item(index: int, item: dict) -> str:
     color = _category_color(item)
     link = _safe_link(item.get("url", ""))
     tweet_text = html.escape(item.get("text", ""))
-    times = _time_lines(_moment(item.get("published_ts", 0.0)))
-    time_html = "".join(
-        f'<div style="font-size:13px;color:#4b5563;line-height:1.8">'
-        f'<span style="display:inline-block;min-width:88px;color:#9ca3af">{label}</span>{value}</div>'
-        for label, value in times
-    )
     link_html = (
-        f'<div style="margin-top:10px"><a href="{link}" style="color:#2563eb;font-size:13px;'
-        f'text-decoration:none">查看原推文 ↗</a></div>'
+        f'<div style="margin-top:14px"><a href="{link}" style="display:inline-block;'
+        f'padding:9px 16px;background:#eff6ff;color:#1d4ed8;border-radius:6px;'
+        f'font-size:14px;font-weight:600;text-decoration:none">查看原推文 →</a></div>'
         if link
         else ""
     )
     return (
-        f'<div style="margin:0 0 18px;padding:14px 16px;border:1px solid #e5e7eb;'
-        f'border-left:4px solid {color};border-radius:6px;background:#ffffff">'
-        f'<div style="font-size:15px;font-weight:600;color:#111827;margin-bottom:8px">'
-        f"{index}. {html.escape(platform)} · {html.escape(category)}</div>"
-        f"{time_html}"
-        f'<blockquote style="margin:12px 0 0;padding:10px 12px;background:#f9fafb;'
-        f'border-left:3px solid #d1d5db;color:#1f2937;font-size:14px;line-height:1.7;'
-        f'white-space:pre-wrap">{tweet_text}</blockquote>'
-        f"{link_html}</div>"
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        'style="border-collapse:collapse;margin:0 0 14px;border:1px solid #e5e7eb;'
+        'border-radius:8px;background:#ffffff;overflow:hidden">'
+        f'<tr><td style="background:{color};padding:9px 14px">'
+        f'<span style="font-size:15px;font-weight:700;color:#ffffff;letter-spacing:.3px">'
+        f"{html.escape(category)}</span>"
+        f'<span style="font-size:14px;color:#ffffff;opacity:.9;margin-left:8px">'
+        f"{html.escape(platform)}</span>"
+        "</td></tr>"
+        '<tr><td style="padding:14px 16px 16px">'
+        f"{_time_html(item)}"
+        f'<div style="font-size:17px;line-height:1.65;color:#111827;white-space:pre-wrap">'
+        f"{tweet_text}</div>"
+        f"{link_html}"
+        "</td></tr></table>"
     )
 
 
 def _text_item(index: int, item: dict) -> list[str]:
     platform = _platform_label(item)
     category = _category_label(item)
-    lines = [f"[{index}] {platform} · {category}"]
-    for label, value in _time_lines(_moment(item.get("published_ts", 0.0))):
-        lines.append(f"    {label}：{value}")
+    moment = _moment(item.get("published_ts", 0.0))
+    lines = [f"[{index}] 【{category}】{platform}"]
+    if moment is None:
+        lines.append("    发布时间：未知")
+    else:
+        lines.append(f'    北京时间 {moment["beijing"]} / 太平洋时间 {moment["pacific"]}')
     for text_line in (item.get("text", "") or "").splitlines() or [""]:
         lines.append(f"    > {text_line}")
     link = _safe_link(item.get("url", ""))
@@ -172,20 +178,20 @@ def build_email(items: list[dict]) -> tuple[str, str, str]:
     html_parts = [
         '<div style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,'
         '\'Helvetica Neue\',Arial,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;'
-        'max-width:640px;margin:0 auto;padding:16px;color:#111827">',
-        '<h2 style="margin:0 0 4px;font-size:20px">额度重置提醒</h2>',
-        '<div style="font-size:13px;color:#6b7280;margin-bottom:16px">'
-        "发帖时间同时标注太平洋时间（作者当地）与北京时间</div>",
+        'max-width:600px;margin:0 auto;padding:12px;color:#111827">',
+        '<div style="font-size:22px;font-weight:700;margin:0 0 4px">额度重置提醒</div>',
+        f'<div style="font-size:13px;color:#6b7280;margin:0 0 14px">共 {len(items)} 条 · '
+        "时间为发帖时间</div>",
     ]
     for index, item in enumerate(items, start=1):
         html_parts.append(_html_item(index, item))
     html_parts.append(
-        f'<div style="font-size:12px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:10px">'
-        f"本邮件由 Codex / AGY 额度重置监测自动生成 · {stamp}（北京时间）</div></div>"
+        f'<div style="font-size:12px;color:#9ca3af;border-top:1px solid #e5e7eb;'
+        f'margin-top:2px;padding-top:10px">Codex / AGY 额度重置监测 · {stamp}（北京时间）</div></div>'
     )
 
     text_lines = ["额度重置提醒", ""]
     for index, item in enumerate(items, start=1):
         text_lines.extend(_text_item(index, item))
-    text_lines.append(f"-- 本邮件由 Codex / AGY 额度重置监测自动生成 · {stamp}（北京时间）")
+    text_lines.append(f"-- Codex / AGY 额度重置监测 · {stamp}（北京时间）")
     return subject, "".join(html_parts), "\n".join(text_lines)

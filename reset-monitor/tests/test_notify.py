@@ -19,7 +19,7 @@ class BuildEmailTest(unittest.TestCase):
         self.assertIn("Codex", subject)
         self.assertIn("Back to 100%", html_body)
         self.assertIn("https://x.com/thsottiaux/status/2134413765903069224", html_body)
-        self.assertIn("Codex · 已确认重置", text_body)
+        self.assertIn("【已确认重置】Codex", text_body)
 
     def test_mixed_categories_and_platforms(self):
         items = [
