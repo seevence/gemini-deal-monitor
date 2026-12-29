@@ -59,3 +59,9 @@
   `full reset`、`another reset`、`reset for all` 等写法。文本规则漏判从 6 条降到 3 条
   （剩余 3 条为追踪站自撰摘要，带 kind 兜底不影响），分类错判从 5 条降到 2 条
   （双事件推文，归类为已确认可接受），`kind=other` 闲聊零命中。
+- 2026-12-29：邮件格式升级——每条告警显示作者当地（太平洋时间，自动 PST/PDT）、北京时间（带星期）
+  与 UTC；卡片式排版、状态色条、生成说明；新增 `tzdata` 依赖与夏令时/缺失时间测试。
+- 2026-12-29：补齐回复场景——确认流水线对 `is_reply` 无过滤，两个 Codex 源都包含回复推文；
+  文本规则新增 `reset all propagated`、`completed the reset`、`ship a reset by…`、`reset by/before…`、
+  `something was pressed` 等回复常见说法；新增「回复触发告警」回归测试，README 记录
+  极短上下文回复（“Was stuck, got through”）只能靠追踪站标签兜底。

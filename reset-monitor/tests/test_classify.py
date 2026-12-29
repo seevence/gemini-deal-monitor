@@ -24,6 +24,8 @@ class ClassifyResetTest(unittest.TestCase):
             "8M active users across Codex and ChatGPT Work: reset for all, and still no 5h rate limit, to explore GPT-5.6 Sol.",
             "Enjoy a full reset of your usage limits for ChatGPT Work and Codex. Propagating in the next hour.",
             "The Codex usage limits have been reset for all paid ChatGPT subscriptions.",
+            "Reset all propagated. Enjoy.",
+            "Hi. It is done. This completed the reset promised for Monday; the weekly usage card returned to 100% remaining.",
             "额度已重置，可以继续使用了",
         ]
         for sample in samples:
@@ -40,6 +42,9 @@ class ClassifyResetTest(unittest.TestCase):
             "Full reset within the hour plus one additional banked reset, after usage was being consumed faster than expected.",
             "The banked reset has been activated and should land in everyones accounts sometime soon!",
             "10M users: new usage reset for paid Codex and ChatGPT Work users, landing within the hour.",
+            "We will reset again tomorrow",
+            "We thought about shipping some spyware, but instead we're going to stick to the script and ship a reset by 4pm PST. Enjoy.",
+            "At 4pm PST today, something was pressed. It takes 10-15 minutes for the world to notice.",
             "明天将重置 Codex 额度",
             "We are planning to reset limits soon",
             "A reset is coming later tonight",

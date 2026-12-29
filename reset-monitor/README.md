@@ -24,6 +24,14 @@ X 的公开时间线接口在 Actions 共享 IP 上容易返回 429，AGY 的实
 3. **实际重置确认**：`Resetting Gemini quota for everyone`、`Reset landed`、`Back to 100%`、`额度已重置` 等；
 4. **追踪站分类兜底**：追踪源标记的 `reported_completed`/`reset` → 确认，`planned`/`hint` → 预告。
 
+**回复推文同样计入**：官方账号常在别人的评论区预告或确认重置（例如回复里的 “Reset lands before 1pm PST today.”、
+“How about I reset every single day…”、“At 4pm PST today, something was pressed.”）。流水线不对 `is_reply`
+做任何过滤，两个 Codex 源（codex-reset.com 实时 feed、codexreset-news 归档）都会带回回复，规则里也覆盖了
+回复常见的口语化写法。
+
+已知限制：脱离上下文的极短回复（例如 “Give it 15 mins, should be all set”、“Was stuck, got through”）本身
+不含「重置」语义，纯文本无法判定，只能依赖追踪站给的 `planned`/`hint` 标签兜底。
+
 首次运行不会把历史重置全部发一遍：超过 `baseline_grace_seconds`（默认 1 小时）的旧事件静默记入基线，只有最近 1 小时内的命中才会提醒。
 
 ## 工作流程

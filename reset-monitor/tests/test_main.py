@@ -18,6 +18,7 @@ def make_item(
     text: str = "Resetting Codex quota for everyone!",
     ts: float | None = None,
     hint_kind: str = "",
+    is_reply: bool = False,
 ) -> dict:
     return {
         "id": item_id,
@@ -26,6 +27,7 @@ def make_item(
         "url": f"https://x.com/example/status/{item_id}",
         "published_ts": time.time() if ts is None else ts,
         "hint_kind": hint_kind,
+        "is_reply": is_reply,
         "source_key": "test",
     }
 
@@ -153,6 +155,19 @@ class MainTest(unittest.TestCase):
         result = main_module.dedupe_items([first, second])
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["hint_kind"], "planned")
+
+    def test_reply_announcement_is_alerted(self):
+        reply = make_item(
+            "9",
+            text="@someone yep, reset has been processed. Enjoy the weekend.",
+            ts=time.time() - 60,
+            is_reply=True,
+        )
+        code, send_mock, _, saved = self._run([], [reply])
+        self.assertEqual(code, 0)
+        send_mock.assert_called_once()
+        self.assertIn("已确认重置", send_mock.call_args.args[1])
+        self.assertIn("codex:9", saved["seen"])
 
 
 if __name__ == "__main__":
