@@ -13,6 +13,7 @@ from .classify import classify_reset
 from .notify import build_email, send_email, smtp_config_from_env
 from .sources import fetch_all
 from .state import is_seen, load_state, mark_seen, save_state, text_hash
+from .translate import translate_to_zh
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "sources.json"
@@ -135,6 +136,9 @@ def main(argv: list[str] | None = None) -> int:
                 )
         log.info("no new reset alerts")
         return 0
+
+    for item in new_items:
+        item["translation"] = translate_to_zh(item.get("text", ""))
 
     subject, html_body, text_body = build_email(new_items)
     if args.dry_run:

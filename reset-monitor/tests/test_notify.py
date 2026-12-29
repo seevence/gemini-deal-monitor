@@ -104,6 +104,37 @@ class BuildEmailTest(unittest.TestCase):
         self.assertIn("发布时间：未知", text_body)
         self.assertIn("未知", html_body)
 
+    def test_translation_is_rendered(self):
+        items = [
+            {
+                "platform": "codex",
+                "category": "confirmed",
+                "published_ts": 1797728471.0,
+                "text": "Back to 100%. What will you do this weekend?",
+                "translation": "回到 100%。这个周末你打算做什么？",
+                "url": "https://x.com/thsottiaux/status/2134413765903069224",
+            }
+        ]
+        _, html_body, text_body = build_email(items)
+        self.assertIn("译文", html_body)
+        self.assertIn("回到 100%", html_body)
+        self.assertIn("译 回到 100%", text_body)
+
+    def test_translation_omitted_when_absent_or_identical(self):
+        items = [
+            {
+                "platform": "codex",
+                "category": "confirmed",
+                "published_ts": 1797728471.0,
+                "text": "Reset landed",
+                "translation": "Reset landed",
+                "url": "",
+            }
+        ]
+        _, html_body, text_body = build_email(items)
+        self.assertNotIn("译文", html_body)
+        self.assertNotIn("译 ", text_body)
+
 
 if __name__ == "__main__":
     unittest.main()

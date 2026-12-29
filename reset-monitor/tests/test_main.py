@@ -50,6 +50,7 @@ class MainTest(unittest.TestCase):
             with ExitStack() as stack:
                 stack.enter_context(mock.patch.object(main_module, "STATE_PATH", state_path))
                 stack.enter_context(mock.patch.object(main_module, "fetch_all", return_value=(items, ok, total)))
+                stack.enter_context(mock.patch.object(main_module, "translate_to_zh", return_value="中文译文"))
                 send_mock = stack.enter_context(mock.patch.object(main_module, "send_email"))
                 stack.enter_context(mock.patch.object(main_module, "smtp_config_from_env", return_value=smtp))
                 print_mock = stack.enter_context(mock.patch("builtins.print"))
@@ -141,6 +142,7 @@ class MainTest(unittest.TestCase):
             with ExitStack() as stack:
                 stack.enter_context(mock.patch.object(main_module, "STATE_PATH", state_path))
                 stack.enter_context(mock.patch.object(main_module, "fetch_all", return_value=([item], 1, 1)))
+                stack.enter_context(mock.patch.object(main_module, "translate_to_zh", return_value="中文译文"))
                 stack.enter_context(mock.patch.object(main_module, "send_email"))
                 stack.enter_context(mock.patch.object(main_module, "smtp_config_from_env", return_value=SMTP))
                 stack.enter_context(mock.patch("builtins.print"))
@@ -168,6 +170,13 @@ class MainTest(unittest.TestCase):
         send_mock.assert_called_once()
         self.assertIn("已确认重置", send_mock.call_args.args[1])
         self.assertIn("codex:9", saved["seen"])
+
+    def test_alert_email_includes_translation(self):
+        item = make_item(ts=time.time() - 60)
+        code, send_mock, _, _ = self._run([], [item])
+        self.assertEqual(code, 0)
+        send_mock.assert_called_once()
+        self.assertIn("中文译文", send_mock.call_args.args[3])
 
 
 if __name__ == "__main__":
