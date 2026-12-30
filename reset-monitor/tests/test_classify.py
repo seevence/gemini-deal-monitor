@@ -45,6 +45,7 @@ class ClassifyResetTest(unittest.TestCase):
             "We will reset again tomorrow",
             "We thought about shipping some spyware, but instead we're going to stick to the script and ship a reset by 4pm PST. Enjoy.",
             "At 4pm PST today, something was pressed. It takes 10-15 minutes for the world to notice.",
+            "OK. We're going, will be propagated by 6pm PST. Last one for a bit, make it count and happy holidays to you all.",
             "明天将重置 Codex 额度",
             "We are planning to reset limits soon",
             "A reset is coming later tonight",

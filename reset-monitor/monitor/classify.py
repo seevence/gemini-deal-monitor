@@ -63,6 +63,8 @@ PREVIEW_PATTERNS = [
         r"\breset\s+(?:by|before)\s+(?:\d|eod|end\s+of)\b",
         r"\bship(?:ping)?\s+(?:a\s+|the\s+)?reset\b",
         r"\breset\s+(?:is\s+)?(?:imminent|incoming|on\s+the\s+way|scheduled|planned)\b",
+        r"\b(?:will|should|going\s+to)\s+be\s+propagated\b",
+        r"\bpropagated\s+by\s+(?:\d|eod|end\s+of|today|tomorrow)\b",
         r"\b(?:press|pressing|hit|hitting)\s+(?:the\s+)?reset\s+button\b",
         r"\b(?:preview|teaser|hint|plan(?:ning)?)\s+(?:a\s+|of\s+)?reset\b",
         r"即将重置|即将.{0,4}重置|明天.{0,4}重置|稍后.{0,4}重置|准备重置|打算重置|考虑重置|重置预告|预告.{0,10}重置|会重置|将要重置|将重置",
