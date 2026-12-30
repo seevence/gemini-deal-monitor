@@ -37,6 +37,37 @@ class TranslateToZhTest(unittest.TestCase):
         self.assertEqual(result, "我们正在为每个人重置 Gemini 配额")
         self.assertIn("ZXQ1ZXQ", get_mock.call_args.kwargs["params"]["q"])
 
+    def test_falls_back_to_mymemory_when_google_is_rate_limited(self):
+        google_response = mock.Mock()
+        google_response.raise_for_status.side_effect = RuntimeError("429 Too Many Requests")
+        mymemory_response = mock.Mock()
+        mymemory_response.json.return_value = {
+            "responseStatus": 200,
+            "responseData": {"translatedText": "好的。我们将进行重置。"},
+        }
+        with mock.patch(
+            "monitor.translate.requests.get", side_effect=[google_response, mymemory_response]
+        ):
+            result = translate_to_zh("OK. We are resetting.")
+        self.assertEqual(result, "好的。我们将进行重置。")
+
+    def test_mymemory_chunks_long_text(self):
+        google_response = mock.Mock()
+        google_response.raise_for_status.side_effect = RuntimeError("429 Too Many Requests")
+        mymemory_response = mock.Mock()
+        mymemory_response.json.return_value = {
+            "responseStatus": 200,
+            "responseData": {"translatedText": "译文"},
+        }
+        long_text = "word " * 140
+        with mock.patch(
+            "monitor.translate.requests.get",
+            side_effect=[google_response, mymemory_response, mymemory_response],
+        ) as get_mock:
+            result = translate_to_zh(long_text)
+        self.assertEqual(result, "译文 译文")
+        self.assertEqual(get_mock.call_count, 3)
+
 
 if __name__ == "__main__":
     unittest.main()
